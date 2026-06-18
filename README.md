@@ -37,3 +37,8 @@ Hemos implementado un modelo de desarrollo modular separando responsabilidades r
    ```bash
    npm run build
    ```
+
+## 🌐 Entornos de Despliegue
+
+- **Producción (Prod):** [http://192.168.50.22:5173/](http://192.168.50.22:5173/)
+- **Desarrollo (Dev):** [http://192.168.50.22:5174/](http://192.168.50.22:5174/)
