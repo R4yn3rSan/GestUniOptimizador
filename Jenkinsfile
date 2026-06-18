@@ -32,7 +32,7 @@ pipeline {
                         echo '5. Desplegando los archivos estáticos...'
                         # Mover los archivos de la carpeta 'dist' a la carpeta del servidor web
                         # Asegúrate de cambiar /var/www/html/gestuni por tu ruta real
-                        sudo cp -r dist/* /var/www/html/gestuni/
+                         cp -r dist/* /var/www/html/gestuni/
                         "
                     '''
                 }
