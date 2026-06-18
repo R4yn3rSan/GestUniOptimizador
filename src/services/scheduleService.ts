@@ -1,4 +1,4 @@
-const API_URL = 'http://localhost:3000/api/schedule';
+const API_URL = 'http://192.168.50.22:5002/api/schedule';
 
 export const scheduleService = {
   async getAvailableSections() {

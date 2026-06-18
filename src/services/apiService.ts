@@ -1,13 +1,13 @@
 import type { RegisterRequestDto, RegisterResponseDto, LoginRequestDto, LoginResponseDto } from '../dto/auth.dto';
 import type { UserDataResponseDto, SyncRequestDto, SyncResponseDto } from '../dto/academic.dto';
 
-const API_BASE_URL = 'http://localhost:3000/api';
+const baseURL = 'http://192.168.50.22:5002/api';
 
 /**
  * Registra una nueva cuenta de usuario en el servidor.
  */
 export async function apiRegisterUser(payload: RegisterRequestDto): Promise<RegisterResponseDto> {
-  const response = await fetch(`${API_BASE_URL}/auth/register`, {
+  const response = await fetch(`${baseURL}/auth/register`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json'
@@ -21,7 +21,7 @@ export async function apiRegisterUser(payload: RegisterRequestDto): Promise<Regi
  * Inicia sesión de un usuario con su RUN y contraseña.
  */
 export async function apiLogin(payload: LoginRequestDto): Promise<LoginResponseDto> {
-  const response = await fetch(`${API_BASE_URL}/auth/login`, {
+  const response = await fetch(`${baseURL}/auth/login`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json'
@@ -35,7 +35,7 @@ export async function apiLogin(payload: LoginRequestDto): Promise<LoginResponseD
  * Carga todo el avance académico del alumno desde el servidor.
  */
 export async function apiLoadUserData(run: string): Promise<UserDataResponseDto> {
-  const response = await fetch(`${API_BASE_URL}/data/${run}`);
+  const response = await fetch(`${baseURL}/data/${run}`);
   return response.json();
 }
 
@@ -43,7 +43,7 @@ export async function apiLoadUserData(run: string): Promise<UserDataResponseDto>
  * Sincroniza el estado actual completo de la intranet del alumno en el servidor MySQL.
  */
 export async function apiSyncUserData(run: string, payload: SyncRequestDto): Promise<SyncResponseDto> {
-  const response = await fetch(`${API_BASE_URL}/data/sync/${run}`, {
+  const response = await fetch(`${baseURL}/data/sync/${run}`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json'
