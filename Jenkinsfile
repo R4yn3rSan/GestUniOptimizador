@@ -13,15 +13,18 @@ pipeline {
             steps {
                 echo 'Conectando al servidor para compilar el frontend...'
                 
-                // Usamos tu misma credencial SSH
                 sshagent(credentials: ['Credencial-GestUni']) {
                     sh '''
                         ssh -o StrictHostKeyChecking=no icin@192.168.50.22 "
+                        # Detiene el script inmediatamente si algún comando falla
+                        set -e
+                        
                         echo '1. Entrando a la carpeta del frontend en el servidor...'
                         cd /home/icin/gestuni/prod/Frontend
                         
-                        echo '2. Actualizando el código con git pull...'
-                        git pull origin main
+                        echo '2. Forzando sincronización exacta con Gitea...'
+                        git fetch origin
+                        git reset --hard origin/main
                         
                         echo '3. Instalando dependencias de Vue...'
                         npm install
@@ -29,10 +32,9 @@ pipeline {
                         echo '4. Compilando el proyecto para producción...'
                         npm run build
                         
-                        echo '5. Desplegando los archivos estáticos...'
-                        # Mover los archivos de la carpeta 'dist' a la carpeta del servidor web
-                        # Asegúrate de cambiar /var/www/html/gestuni por tu ruta real
-                         cp -r dist/* /var/www/html/gestuni/
+                        echo '5. Desplegando los archivos estáticos en el servidor web...'
+                        rm -rf /var/www/html/gestuni/*
+                        cp -r dist/* /var/www/html/gestuni/
                         "
                     '''
                 }
