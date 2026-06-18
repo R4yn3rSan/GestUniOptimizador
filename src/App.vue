@@ -11,7 +11,9 @@ import {
   Moon, 
   Menu, 
   X,
-  GraduationCap
+  GraduationCap,
+  Clock,
+  Settings
 } from '@lucide/vue';
 
 const router = useRouter();
@@ -85,6 +87,16 @@ onMounted(() => {
             <span class="nav-label" v-if="!isSidebarCollapsed">Resumen</span>
           </router-link>
           
+          <router-link :to="{ name: 'MallaCurricular' }" class="nav-item" active-class="active" @click="isMobileMenuOpen = false">
+            <GraduationCap class="nav-icon" />
+            <span class="nav-label" v-if="!isSidebarCollapsed">Malla Curricular</span>
+          </router-link>
+          
+          <router-link :to="{ name: 'Horario' }" class="nav-item" active-class="active" @click="isMobileMenuOpen = false">
+            <Clock class="nav-icon" />
+            <span class="nav-label" v-if="!isSidebarCollapsed">Horario de Clases</span>
+          </router-link>
+          
           <router-link :to="{ name: 'Promedio' }" class="nav-item" active-class="active" @click="isMobileMenuOpen = false">
             <Calculator class="nav-icon" />
             <span class="nav-label" v-if="!isSidebarCollapsed">Mis Notas y Ramos</span>
@@ -93,6 +105,11 @@ onMounted(() => {
           <router-link :to="{ name: 'Tareas' }" class="nav-item" active-class="active" @click="isMobileMenuOpen = false">
             <Calendar class="nav-icon" />
             <span class="nav-label" v-if="!isSidebarCollapsed">Calendario de Eventos</span>
+          </router-link>
+
+          <router-link :to="{ name: 'Settings' }" class="nav-item" active-class="active" @click="isMobileMenuOpen = false">
+            <Settings class="nav-icon" />
+            <span class="nav-label" v-if="!isSidebarCollapsed">Configuración</span>
           </router-link>
         </nav>
 

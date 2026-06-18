@@ -2,17 +2,40 @@
 import { ref, onMounted, computed } from 'vue';
 import { mallaService } from '../services/mallaService';
 import CourseCard from '../components/malla/CourseCard.vue';
+import { store } from '../store/store';
+import { FolderPlus, Settings, Plus, X } from 'lucide-vue-next';
 
 const careers = ref<any[]>([]);
 const selectedCareer = ref('');
 const curriculum = ref<any[]>([]);
 const loading = ref(false);
+const isEditing = ref(false);
 
-const loadCareers = async () => {
+// Modales
+const showNewCareerModal = ref(false);
+const newCareerName = ref('');
+const newCareerSemesters = ref(10);
+
+const showCourseModal = ref(false);
+const isEditingCourse = ref(false);
+const editingCourseId = ref('');
+const courseForm = ref({
+  code: '',
+  name: '',
+  credits: 4,
+  semester: 1,
+  prerequisites: [] as string[]
+});
+
+const loadCareers = async (selectLast = false) => {
     try {
         careers.value = await mallaService.getCareers();
         if (careers.value.length > 0) {
-            selectedCareer.value = careers.value[0].id;
+            if (selectLast) {
+              selectedCareer.value = careers.value[careers.value.length - 1].id;
+            } else if (!selectedCareer.value) {
+              selectedCareer.value = careers.value[0].id;
+            }
             await loadCurriculum();
         }
     } catch (e) {
@@ -32,9 +55,16 @@ const loadCurriculum = async () => {
     }
 };
 
+// Semestres de la malla activa
+const totalSemestersCount = computed(() => {
+    const activeCareer = careers.value.find(c => c.id === selectedCareer.value);
+    if (activeCareer) return activeCareer.total_semesters;
+    return Math.max(...curriculum.value.map(c => c.semester), 0) || 10;
+});
+
 const semesters = computed(() => {
-    const maxSem = Math.max(...curriculum.value.map(c => c.semester), 0);
     const sems = [];
+    const maxSem = totalSemestersCount.value;
     for(let i=1; i<=maxSem; i++) {
         sems.push({
             number: i,
@@ -44,14 +74,114 @@ const semesters = computed(() => {
     return sems;
 });
 
-// Mock user progress: for a real app, you would fetch user's passed subjects
-const getCourseStatus = (_course: any) => {
-    // For demo purposes, random status
-    const rand = Math.random();
-    if (rand > 0.7) return 'Approved';
-    if (rand > 0.4) return 'Current';
-    if (rand > 0.2) return 'Pending';
-    return 'Locked';
+const getCourseStatus = (course: any) => {
+    const userSubject = store.subjects.find(s => s.code === course.code);
+    if (userSubject) return userSubject.status;
+    
+    if (course.prerequisites && course.prerequisites.length > 0) {
+        const allPrereqsApproved = course.prerequisites.every((prereqCode: string) => {
+            const prereqSub = store.subjects.find(s => s.code === prereqCode);
+            return prereqSub && prereqSub.status === 'Approved';
+        });
+        if (!allPrereqsApproved) return 'Locked';
+    }
+    return 'Pending';
+};
+
+const toggleEditing = () => {
+  isEditing.value = !isEditing.value;
+};
+
+// Crear nueva carrera
+const handleCreateCareer = async () => {
+  if (!newCareerName.value || newCareerSemesters.value < 1) return;
+  try {
+    await mallaService.createCareer(newCareerName.value, newCareerSemesters.value);
+    newCareerName.value = '';
+    showNewCareerModal.value = false;
+    await loadCareers(true);
+  } catch (e) {
+    console.error(e);
+    alert('Error al crear la carrera');
+  }
+};
+
+// Ramos elegibles como prerrequisito
+const availablePrerequisites = computed(() => {
+  return curriculum.value.filter(c => 
+    c.semester < courseForm.value.semester && 
+    c.code !== courseForm.value.code
+  );
+});
+
+// Abrir modal para agregar ramo
+const openAddCourseModal = (semesterNumber: number) => {
+  isEditingCourse.value = false;
+  editingCourseId.value = '';
+  courseForm.value = {
+    code: '',
+    name: '',
+    credits: 4,
+    semester: semesterNumber,
+    prerequisites: []
+  };
+  showCourseModal.value = true;
+};
+
+// Abrir modal para editar ramo
+const openEditCourseModal = (course: any) => {
+  isEditingCourse.value = true;
+  editingCourseId.value = course.id;
+  courseForm.value = {
+    code: course.code,
+    name: course.name,
+    credits: course.credits,
+    semester: course.semester,
+    prerequisites: [...(course.prerequisites || [])]
+  };
+  showCourseModal.value = true;
+};
+
+// Guardar ramo (Crear o Editar)
+const handleSaveCourse = async () => {
+  try {
+    if (isEditingCourse.value) {
+      await mallaService.updateCourse(
+        editingCourseId.value, 
+        courseForm.value.name, 
+        courseForm.value.code, 
+        courseForm.value.credits, 
+        courseForm.value.semester, 
+        courseForm.value.prerequisites
+      );
+    } else {
+      await mallaService.createCourse(
+        selectedCareer.value,
+        courseForm.value.name, 
+        courseForm.value.code, 
+        courseForm.value.credits, 
+        courseForm.value.semester, 
+        courseForm.value.prerequisites
+      );
+    }
+    showCourseModal.value = false;
+    await loadCurriculum();
+  } catch (e) {
+    console.error(e);
+    alert('Error al guardar el ramo');
+  }
+};
+
+// Eliminar ramo
+const handleDeleteCourse = async (courseId: string) => {
+  if (!confirm('¿Estás seguro de que deseas eliminar este ramo de la malla curricular?')) return;
+  try {
+    await mallaService.deleteCourse(courseId);
+    await loadCurriculum();
+  } catch (e) {
+    console.error(e);
+    alert('Error al eliminar el ramo');
+  }
 };
 
 onMounted(() => {
@@ -66,36 +196,312 @@ onMounted(() => {
         <h1 class="page-title">Malla Curricular</h1>
         <p class="page-subtitle">Explora tu progreso y los pre-requisitos de tu carrera.</p>
       </div>
-      <select v-model="selectedCareer" @change="loadCurriculum" class="career-select">
-          <option v-for="c in careers" :key="c.id" :value="c.id">{{ c.name }}</option>
-      </select>
+      <div class="header-actions">
+        <select v-model="selectedCareer" @change="loadCurriculum" class="career-select">
+            <option v-for="c in careers" :key="c.id" :value="c.id">{{ c.name }}</option>
+        </select>
+        
+        <button class="btn btn-secondary btn-icon" @click="showNewCareerModal = true" title="Crear Nueva Malla">
+          <FolderPlus :size="18" />
+          <span>Nueva Malla</span>
+        </button>
+
+        <button 
+          class="btn btn-icon" 
+          :class="isEditing ? 'btn-primary' : 'btn-secondary'" 
+          @click="toggleEditing" 
+          title="Modo Edición"
+        >
+          <Settings :size="18" />
+          <span>{{ isEditing ? 'Salir del Editor' : 'Modo Edición' }}</span>
+        </button>
+      </div>
     </div>
 
     <div v-if="loading" class="loading">Cargando malla...</div>
     
     <div v-else class="malla-grid">
         <div v-for="sem in semesters" :key="sem.number" class="semester-column glass-panel">
-            <h3 class="semester-title">Semestre {{ sem.number }}</h3>
+            <div class="semester-header">
+              <h3 class="semester-title">Semestre {{ sem.number }}</h3>
+              <button v-if="isEditing" class="btn-add-course" @click="openAddCourseModal(sem.number)" title="Agregar ramo a este semestre">
+                <Plus :size="16" />
+              </button>
+            </div>
             <div class="courses-stack">
                 <CourseCard 
                     v-for="course in sem.courses" 
                     :key="course.id" 
                     :course="course"
                     :status="getCourseStatus(course)"
+                    :editable="isEditing"
+                    @edit="openEditCourseModal"
+                    @delete="handleDeleteCourse"
                 />
+                <div v-if="sem.courses.length === 0 && !isEditing" class="empty-semester">
+                  Sin ramos
+                </div>
             </div>
         </div>
     </div>
+
+    <!-- MODAL NUEVA CARRERA -->
+    <div v-if="showNewCareerModal" class="modal-overlay" @click.self="showNewCareerModal = false">
+      <div class="modal-content glass-panel animate-fade-in">
+        <div class="modal-header">
+          <h2>Crear Nueva Malla</h2>
+          <button class="close-btn" @click="showNewCareerModal = false"><X :size="20" /></button>
+        </div>
+        <form @submit.prevent="handleCreateCareer">
+          <div class="form-group">
+            <label for="careerName">Nombre de la Carrera</label>
+            <input id="careerName" v-model="newCareerName" type="text" placeholder="Ej. Ingeniería en Software" required />
+          </div>
+          <div class="form-group">
+            <label for="careerSemesters">Número de Semestres</label>
+            <input id="careerSemesters" v-model.number="newCareerSemesters" type="number" min="1" max="12" required />
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" @click="showNewCareerModal = false">Cancelar</button>
+            <button type="submit" class="btn btn-primary">Crear</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- MODAL RAMO (AGREGAR / EDITAR) -->
+    <div v-if="showCourseModal" class="modal-overlay" @click.self="showCourseModal = false">
+      <div class="modal-content glass-panel animate-fade-in course-modal">
+        <div class="modal-header">
+          <h2>{{ isEditingCourse ? 'Editar Ramo' : 'Agregar Ramo' }}</h2>
+          <button class="close-btn" @click="showCourseModal = false"><X :size="20" /></button>
+        </div>
+        <form @submit.prevent="handleSaveCourse">
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="courseCode">Código del Ramo</label>
+              <input id="courseCode" v-model="courseForm.code" type="text" placeholder="Ej. INF-101" :disabled="isEditingCourse" required />
+            </div>
+            <div class="form-group">
+              <label for="courseName">Nombre del Ramo</label>
+              <input id="courseName" v-model="courseForm.name" type="text" placeholder="Ej. Introducción a la Programación" required />
+            </div>
+            <div class="form-group">
+              <label for="courseCredits">Créditos</label>
+              <input id="courseCredits" v-model.number="courseForm.credits" type="number" min="1" max="10" required />
+            </div>
+            <div class="form-group">
+              <label for="courseSemester">Semestre</label>
+              <select id="courseSemester" v-model.number="courseForm.semester" required>
+                <option v-for="n in totalSemestersCount" :key="n" :value="n">Semestre {{ n }}</option>
+              </select>
+            </div>
+          </div>
+          
+          <div class="form-group prereq-section">
+            <label>Prerrequisitos (Selecciona las asignaturas previas)</label>
+            <div class="prereq-list scroll-container">
+              <div v-for="c in availablePrerequisites" :key="c.code" class="prereq-item">
+                <input 
+                  type="checkbox" 
+                  :id="'prereq-' + c.code" 
+                  :value="c.code" 
+                  v-model="courseForm.prerequisites" 
+                />
+                <label :for="'prereq-' + c.code" class="checkbox-label">
+                  <strong>{{ c.code }}</strong> - {{ c.name }} (Semestre {{ c.semester }})
+                </label>
+              </div>
+              <div v-if="availablePrerequisites.length === 0" class="no-prereqs">
+                No hay otros ramos disponibles en semestres anteriores para configurar como prerrequisitos.
+              </div>
+            </div>
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" @click="showCourseModal = false">Cancelar</button>
+            <button type="submit" class="btn btn-primary">Guardar</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
   </div>
 </template>
 
 <style scoped>
 .malla-container { display: flex; flex-direction: column; gap: 2rem; }
 .page-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; }
-.career-select { padding: 0.6rem 1rem; border-radius: var(--radius-sm); border: 1px solid var(--border-color); background: var(--bg-surface); color: var(--text-primary); font-size: 1rem; }
-.malla-grid { display: flex; gap: 1.5rem; overflow-x: auto; padding-bottom: 1rem; align-items: stretch; }
-.semester-column { min-width: 280px; display: flex; flex-direction: column; gap: 1.5rem; padding: 1.25rem; }
-.semester-title { text-align: center; font-family: var(--font-display); color: var(--text-secondary); border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem; }
-.courses-stack { display: flex; flex-direction: column; gap: 1rem; }
+.header-actions { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+.career-select { padding: 0.6rem 1rem; border-radius: var(--radius-sm); border: 1px solid var(--border-color); background: var(--bg-surface); color: var(--text-primary); font-size: 1rem; min-width: 240px; }
+
+.btn-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.malla-grid { display: flex; gap: 1.5rem; overflow-x: auto; padding-bottom: 1.5rem; align-items: stretch; }
+.semester-column { min-width: 290px; display: flex; flex-direction: column; gap: 1.5rem; padding: 1.25rem; }
+
+.semester-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid var(--border-color);
+  padding-bottom: 0.5rem;
+}
+.semester-title { font-family: var(--font-display); color: var(--text-secondary); margin: 0; font-size: 1.1rem; }
+
+.btn-add-course {
+  background: var(--primary-light);
+  border: 1px dashed var(--primary);
+  border-radius: 50%;
+  width: 26px;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--primary);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+.btn-add-course:hover {
+  background: var(--primary);
+  color: #fff;
+  transform: scale(1.08);
+}
+
+.courses-stack { display: flex; flex-direction: column; gap: 1rem; min-height: 200px; }
+.empty-semester {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 120px;
+  border: 1px dashed var(--border-color);
+  border-radius: var(--radius-md);
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
 .loading { text-align: center; color: var(--text-secondary); font-size: 1.2rem; margin-top: 2rem; }
+
+/* Modal overlays and content */
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background-color: rgba(9, 13, 22, 0.6);
+  backdrop-filter: blur(8px);
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.modal-content {
+  width: 100%;
+  max-width: 480px;
+  background: var(--bg-surface);
+  padding: 2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  position: relative;
+  box-shadow: var(--shadow-lg);
+}
+.course-modal {
+  max-width: 600px;
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.modal-header h2 {
+  font-size: 1.5rem;
+  margin: 0;
+}
+.close-btn {
+  background: none;
+  border: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+  padding: 0.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  transition: background-color var(--transition-fast);
+}
+.close-btn:hover {
+  background-color: var(--bg-base);
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-bottom: 1.25rem;
+}
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.25rem;
+}
+
+.prereq-section {
+  margin-top: 0.5rem;
+}
+.prereq-list {
+  max-height: 200px;
+  overflow-y: auto;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  padding: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  background: var(--bg-base);
+}
+.prereq-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.prereq-item input[type="checkbox"] {
+  width: auto;
+}
+.checkbox-label {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+.no-prereqs {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  text-align: center;
+  padding: 1rem 0;
+}
+
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+/* Scroll Container */
+.scroll-container::-webkit-scrollbar {
+  width: 6px;
+}
+.scroll-container::-webkit-scrollbar-thumb {
+  background-color: var(--border-color);
+  border-radius: 3px;
+}
 </style>

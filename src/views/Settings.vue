@@ -22,6 +22,10 @@ const loadData = async () => {
                 email_notifications: data.email_notifications === 1
             };
             applyTheme(preferences.value.theme);
+        } else {
+            // Sincronizar con el tema actual si no existen preferencias en la BD
+            const currentTheme = localStorage.getItem('gestuni_theme') || 'light';
+            preferences.value.theme = currentTheme;
         }
     } catch(e) {
         console.error(e);
@@ -33,6 +37,7 @@ const savePreferences = async () => {
     try {
         const run = store.session.studentRun || '12.345.678-9';
         await preferencesService.updatePreferences(run, preferences.value);
+        applyTheme(preferences.value.theme);
         alert('Preferencias guardadas exitosamente');
     } catch(e) {
         console.error(e);
@@ -47,11 +52,8 @@ const handleThemeChange = (newTheme: string) => {
 };
 
 const applyTheme = (theme: string) => {
-    if (theme === 'dark') {
-        document.documentElement.classList.add('dark-theme');
-    } else {
-        document.documentElement.classList.remove('dark-theme');
-    }
+    document.documentElement.setAttribute('data-theme', theme);
+    localStorage.setItem('gestuni_theme', theme);
 };
 
 onMounted(() => {

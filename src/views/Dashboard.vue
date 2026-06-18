@@ -134,7 +134,7 @@ const navigateTo = (viewName: string) => {
       </div>
 
       <!-- Approved Credits Card -->
-      <div class="stat-card glass-panel" @click="navigateTo('Malla')">
+      <div class="stat-card glass-panel" @click="navigateTo('MallaCurricular')">
         <div class="stat-icon-wrapper credits-icon">
           <GraduationCap />
         </div>
@@ -149,7 +149,7 @@ const navigateTo = (viewName: string) => {
       </div>
 
       <!-- Progress Circle Card -->
-      <div class="stat-card glass-panel progress-circle-card" @click="navigateTo('Malla')">
+      <div class="stat-card glass-panel progress-circle-card" @click="navigateTo('MallaCurricular')">
         <div class="progress-svg-wrapper">
           <svg class="progress-ring" width="80" height="80">
             <circle class="progress-ring-bg" stroke="var(--border-color)" stroke-width="6" fill="transparent" r="32" cx="40" cy="40"/>
