@@ -11,6 +11,8 @@ const curriculum = ref<any[]>([]);
 const loading = ref(false);
 const isEditing = ref(false);
 
+type CourseStatus = "Approved" | "Current" | "Pending" | "Locked" | "Failed";
+
 // Modales
 const showNewCareerModal = ref(false);
 const newCareerName = ref('');
@@ -74,7 +76,7 @@ const semesters = computed(() => {
     return sems;
 });
 
-const getCourseStatus = (course: any) => {
+const getCourseStatus = (course: any): CourseStatus => {
     const userSubject = store.subjects.find(s => s.code === course.code);
     if (userSubject) return userSubject.status;
     

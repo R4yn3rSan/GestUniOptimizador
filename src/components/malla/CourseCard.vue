@@ -3,7 +3,7 @@ import { Pencil, Trash2 } from 'lucide-vue-next';
 
 const props = withDefaults(defineProps<{
     course: any;
-    status: 'Approved' | 'Current' | 'Pending' | 'Locked';
+    status: 'Approved' | 'Current' | 'Pending' | 'Locked' | 'Failed';
     editable?: boolean;
 }>(), {
     editable: false
