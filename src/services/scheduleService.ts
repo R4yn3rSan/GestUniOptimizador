@@ -1,4 +1,4 @@
-const API_URL = 'http://192.168.50.22:5002/api/schedule';
+const API_URL = 'https://192.168.50.22:5002/api/schedule';
 
 export const scheduleService = {
   async getAvailableSections() {
@@ -13,19 +13,19 @@ export const scheduleService = {
   },
   async enrollSection(userRun: string, sectionId: string) {
     const response = await fetch(`${API_URL}/${userRun}/enroll`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ sectionId })
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sectionId })
     });
     if (!response.ok) {
-        const err = await response.json();
-        throw new Error(err.error || 'Error enrolling');
+      const err = await response.json();
+      throw new Error(err.error || 'Error enrolling');
     }
     return await response.json();
   },
   async dropSection(userRun: string, sectionId: string) {
     const response = await fetch(`${API_URL}/${userRun}/drop/${sectionId}`, {
-        method: 'DELETE'
+      method: 'DELETE'
     });
     if (!response.ok) throw new Error('Error dropping section');
     return await response.json();

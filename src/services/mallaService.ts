@@ -1,4 +1,4 @@
-const API_URL = 'http://192.168.50.22:5002/api/curriculum';
+const API_URL = 'https://192.168.50.22:5002/api/curriculum';
 
 export const mallaService = {
   async getCareers() {

@@ -1,4 +1,4 @@
-const API_URL = 'http://192.168.50.22:5002/api/preferences';
+const API_URL = 'https://192.168.50.22:5002/api/preferences';
 
 export const preferencesService = {
   async getPreferences(userRun: string) {
@@ -8,9 +8,9 @@ export const preferencesService = {
   },
   async updatePreferences(userRun: string, preferences: any) {
     const response = await fetch(`${API_URL}/${userRun}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(preferences)
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(preferences)
     });
     if (!response.ok) throw new Error('Error updating preferences');
     return await response.json();
