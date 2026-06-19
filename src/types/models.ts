@@ -10,15 +10,19 @@ export interface Subject {
   color: string;
 }
 
+export type TaskPriority = 'High' | 'Medium' | 'Low';
+export type TaskStatus = 'Todo' | 'Doing' | 'Done';
+export type TaskType = 'task' | 'exam';
+
 export interface Task {
   id: string;
   title: string;
   description: string;
   dueDate: string;
   subjectId: string;
-  priority: 'High' | 'Medium' | 'Low';
-  status: 'Todo' | 'Doing' | 'Done';
-  type?: 'task' | 'exam'; // Optional for backward compatibility, default is 'task'
+  priority: TaskPriority;
+  status: TaskStatus;
+  type?: TaskType; // Optional for backward compatibility, default is 'task'
   syllabus?: string; // Content of the exam/test
   emailNotification?: boolean; // Send email alert in future
   emailAddress?: string; // Student email

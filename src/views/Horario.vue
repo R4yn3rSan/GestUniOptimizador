@@ -41,7 +41,7 @@ const getBlockForSlot = (dayIndex: number, timeStr: string) => {
 const colors = ['color-primary', 'color-success', 'color-warning', 'color-danger', 'color-info'];
 const getCourseColor = (courseCode: string) => {
     let hash = 0;
-    for(let i=0; i<courseCode.length; i++) hash += courseCode.charCodeAt(i);
+    for(let i=0; i<courseCode.length; i++) hash += courseCode.codePointAt(i) || 0;
     return colors[hash % colors.length];
 };
 

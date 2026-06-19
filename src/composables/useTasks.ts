@@ -1,6 +1,6 @@
 import { ref, computed } from 'vue';
 import { store, addTask, updateTask, deleteTask } from '../store/store';
-import type { Task } from '../types/models';
+import type { Task, TaskPriority, TaskStatus, TaskType } from '../types/models';
 
 export function useTasks() {
   const isAddModalOpen = ref(false);
@@ -13,9 +13,9 @@ export function useTasks() {
   const formDesc = ref('');
   const formDueDate = ref('');
   const formSubjectId = ref('');
-  const formPriority = ref<'High' | 'Medium' | 'Low'>('Medium');
-  const formStatus = ref<'Todo' | 'Doing' | 'Done'>('Todo');
-  const formType = ref<'task' | 'exam'>('task');
+  const formPriority = ref<TaskPriority>('Medium');
+  const formStatus = ref<TaskStatus>('Todo');
+  const formType = ref<TaskType>('task');
   const formSyllabus = ref('');
   const formEmailNotification = ref(false);
   const formEmailAddress = ref('');

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { PlusCircle } from '@lucide/vue';
-import type { Task } from '../../types/models';
+import type { Task, TaskPriority, TaskStatus } from '../../types/models';
 import TaskCard from './TaskCard.vue';
 
 const props = defineProps<{
@@ -12,13 +12,13 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
-  (e: 'openAdd', status: 'Todo' | 'Doing' | 'Done'): void;
+  (e: 'openAdd', status: TaskStatus): void;
   (e: 'editTask', task: Task): void;
   (e: 'moveTask', task: Task, direction: 'forward' | 'backward', event: Event): void;
   (e: 'toggleDone', task: Task, event: Event): void;
 }>();
 
-const getPriorityLabel = (priority: 'High' | 'Medium' | 'Low') => {
+const getPriorityLabel = (priority: TaskPriority) => {
   switch (priority) {
     case 'High': return 'Alta';
     case 'Medium': return 'Media';
@@ -26,7 +26,7 @@ const getPriorityLabel = (priority: 'High' | 'Medium' | 'Low') => {
   }
 };
 
-const getPriorityBadgeClass = (priority: 'High' | 'Medium' | 'Low') => {
+const getPriorityBadgeClass = (priority: TaskPriority) => {
   switch (priority) {
     case 'High': return 'badge-danger';
     case 'Medium': return 'badge-warning';
@@ -37,7 +37,7 @@ const getPriorityBadgeClass = (priority: 'High' | 'Medium' | 'Low') => {
 
 <template>
   <div class="kanban-board animate-fade-in">
-    <!-- COLUMN 1: TODO -->
+    <!-- COLUMN 1: POR HACER -->
     <div class="kanban-column glass-panel">
       <div class="column-header">
         <div class="col-title-row">

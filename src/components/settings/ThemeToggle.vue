@@ -19,8 +19,8 @@ const toggle = (event: Event) => {
 <template>
     <div class="theme-toggle">
         <span>Light</span>
-        <label class="switch">
-            <input type="checkbox" :checked="modelValue === 'dark'" @change="toggle">
+        <label class="switch" for="theme-checkbox" aria-label="Cambiar tema claro u oscuro">
+            <input id="theme-checkbox" type="checkbox" :checked="modelValue === 'dark'" @change="toggle">
             <span class="slider round"></span>
         </label>
         <span>Dark</span>

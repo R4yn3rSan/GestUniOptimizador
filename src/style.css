@@ -145,7 +145,7 @@ input:focus, select:focus, textarea:focus {
   box-shadow: 0 0 0 3px var(--primary-glow);
 }
 
-label {
+label, .form-label {
   display: block;
   font-size: 0.85rem;
   font-weight: 500;

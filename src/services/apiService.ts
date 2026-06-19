@@ -32,7 +32,7 @@ export async function apiLogin(payload: LoginRequestDto): Promise<LoginResponseD
 }
 
 /**
- * Carga todo el avance académico del alumno desde el servidor.
+ * Carga el avance académico completo del alumno desde el servidor.
  */
 export async function apiLoadUserData(run: string): Promise<UserDataResponseDto> {
   const response = await fetch(`${baseURL}/data/${run}`);

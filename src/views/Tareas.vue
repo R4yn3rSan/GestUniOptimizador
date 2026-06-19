@@ -143,7 +143,7 @@ const activeTab = ref<'board' | 'calendar'>('board');
           <form @submit.prevent="handleAddTask" class="modal-form">
             <!-- Tipo de Pendiente selector -->
             <div class="form-group">
-              <label>Tipo de Pendiente</label>
+              <span class="form-label">Tipo de Pendiente</span>
               <div class="type-selector">
                 <button type="button" class="type-btn" :class="{ active: formType === 'task' }" @click="formType = 'task'">
                   <CheckSquare class="type-icon" />
@@ -233,7 +233,7 @@ const activeTab = ref<'board' | 'calendar'>('board');
           <form @submit.prevent="handleUpdateTask" class="modal-form">
             <!-- Tipo de Pendiente selector -->
             <div class="form-group">
-              <label>Tipo de Pendiente</label>
+              <span class="form-label">Tipo de Pendiente</span>
               <div class="type-selector">
                 <button type="button" class="type-btn" :class="{ active: formType === 'task' }" @click="formType = 'task'">
                   <CheckSquare class="type-icon" />

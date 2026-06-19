@@ -59,7 +59,7 @@ const handleThemeChange = (newTheme: string) => {
 };
 
 const applyTheme = (theme: string) => {
-    document.documentElement.setAttribute('data-theme', theme);
+    document.documentElement.dataset.theme = theme;
     localStorage.setItem('gestuni_theme', theme);
 };
 

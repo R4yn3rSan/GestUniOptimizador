@@ -310,7 +310,7 @@ onMounted(() => {
           </div>
           
           <div class="form-group prereq-section">
-            <label>Prerrequisitos (Selecciona las asignaturas previas)</label>
+            <span class="form-label">Prerrequisitos (Selecciona las asignaturas previas)</span>
             <div class="prereq-list scroll-container">
               <div v-for="c in availablePrerequisites" :key="c.code" class="prereq-item">
                 <input 

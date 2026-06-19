@@ -24,7 +24,7 @@ const activeTheme = ref('light');
 const toggleTheme = () => {
   const newTheme = activeTheme.value === 'light' ? 'dark' : 'light';
   activeTheme.value = newTheme;
-  document.documentElement.setAttribute('data-theme', newTheme);
+  document.documentElement.dataset.theme = newTheme;
   localStorage.setItem('gestuni_theme', newTheme);
 };
 
@@ -45,10 +45,10 @@ const toggleMobileMenu = () => {
 onMounted(() => {
   const savedTheme = localStorage.getItem('gestuni_theme') || 'light';
   activeTheme.value = savedTheme;
-  document.documentElement.setAttribute('data-theme', savedTheme);
+  document.documentElement.dataset.theme = savedTheme;
   
   const savedPalette = localStorage.getItem('gestuni_palette') || 'indigo';
-  document.documentElement.setAttribute('data-palette', savedPalette);
+  document.documentElement.dataset.palette = savedPalette;
   
   if (savedPalette === 'custom') {
     const customPrimary = localStorage.getItem('gestuni_custom_primary') || '#4f46e5';

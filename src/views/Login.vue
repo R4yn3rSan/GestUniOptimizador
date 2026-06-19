@@ -15,14 +15,14 @@ const run = ref('');
 
 // Format Chilean RUT dynamically: XX.XXX.XXX-X
 const formatRUT = (value: string) => {
-  let cleaned = value.replace(/[^0-9kK]/g, '').toUpperCase();
+  let cleaned = value.replaceAll(/[^0-9kK]/g, '').toUpperCase();
   if (cleaned.length === 0) return '';
   if (cleaned.length <= 1) return cleaned;
   
   let dv = cleaned.slice(-1);
   let num = cleaned.slice(0, -1);
   
-  let formattedNum = num.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  let formattedNum = num.replaceAll(/\B(?=(\d{3})+(?!\d))/g, ".");
   return `${formattedNum}-${dv}`;
 };
 
@@ -39,61 +39,64 @@ const errorMsg = ref('');
 const successMsg = ref('');
 const isLoading = ref(false);
 
+const handleLogin = async () => {
+  if (!run.value.trim() || !password.value.trim()) {
+    errorMsg.value = 'Por favor ingresa tu RUN y contraseña.';
+    return;
+  }
+  
+  isLoading.value = true;
+  try {
+    const res = await login(run.value.trim(), password.value.trim());
+    isLoading.value = false;
+    if (res.success) {
+      router.push({ name: 'Dashboard' });
+    } else {
+      errorMsg.value = res.message || 'Error al iniciar sesión.';
+    }
+  } catch {
+    isLoading.value = false;
+    errorMsg.value = 'Error de conexión con el servidor.';
+  }
+};
+
+const handleRegister = async () => {
+  if (!username.value.trim() || !run.value.trim() || !password.value.trim()) {
+    errorMsg.value = 'Por favor completa todos los campos.';
+    return;
+  }
+  
+  isLoading.value = true;
+  try {
+    const res = await registerUser({
+      name: username.value.trim(),
+      run: run.value.trim(),
+      career: career.value,
+      password: password.value.trim()
+    });
+    
+    isLoading.value = false;
+    if (res.success) {
+      successMsg.value = '¡Cuenta registrada con éxito! Ya puedes iniciar sesión.';
+      mode.value = 'login';
+      password.value = '';
+    } else {
+      errorMsg.value = res.message || 'Error al registrar.';
+    }
+  } catch {
+    isLoading.value = false;
+    errorMsg.value = 'Error de conexión con el servidor.';
+  }
+};
+
 const handleAuth = async () => {
   errorMsg.value = '';
   successMsg.value = '';
   
   if (mode.value === 'login') {
-    if (!run.value.trim() || !password.value.trim()) {
-      errorMsg.value = 'Por favor ingresa tu RUN y contraseña.';
-      return;
-    }
-    
-    isLoading.value = true;
-    
-    try {
-      const res = await login(run.value.trim(), password.value.trim());
-      isLoading.value = false;
-      if (res.success) {
-        router.push({ name: 'Dashboard' });
-      } else {
-        errorMsg.value = res.message || 'Error al iniciar sesión.';
-      }
-    } catch (e) {
-      isLoading.value = false;
-      errorMsg.value = 'Error de conexión con el servidor.';
-    }
-    
+    await handleLogin();
   } else {
-    // Register
-    if (!username.value.trim() || !run.value.trim() || !password.value.trim()) {
-      errorMsg.value = 'Por favor completa todos los campos.';
-      return;
-    }
-    
-    isLoading.value = true;
-    
-    try {
-      const res = await registerUser({
-        name: username.value.trim(),
-        run: run.value.trim(),
-        career: career.value,
-        password: password.value.trim()
-      });
-      
-      isLoading.value = false;
-      if (res.success) {
-        successMsg.value = '¡Cuenta registrada con éxito! Ya puedes iniciar sesión.';
-        // Switch to login tab and fill RUN
-        mode.value = 'login';
-        password.value = '';
-      } else {
-        errorMsg.value = res.message || 'Error al registrar.';
-      }
-    } catch (e) {
-      isLoading.value = false;
-      errorMsg.value = 'Error de conexión con el servidor.';
-    }
+    await handleRegister();
   }
 };
 </script>

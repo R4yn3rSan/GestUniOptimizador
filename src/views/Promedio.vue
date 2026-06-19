@@ -25,7 +25,7 @@ const selectedSubjectId = ref<string>('');
 const newGradeName = ref('');
 const newGradeVal = ref<number | null>(null);
 const newGradeWeight = ref<number | null>(null);
-const targetAverage = ref<number>(4.0); // Default passing grade in Chile
+const targetAverage = ref<number>(4); // Default passing grade in Chile
 
 // Subject Creation Form States
 const newSubjName = ref('');
@@ -80,16 +80,16 @@ const simulationResult = computed(() => {
   // Math: sum + req * (remaining / 100) = target
   // req = (target - sum) * 100 / remaining
   const req = (targetAverage.value - sum) * 100 / remaining;
-  const roundedReq = parseFloat(req.toFixed(2));
+  const roundedReq = Number.parseFloat(req.toFixed(2));
   
-  if (roundedReq <= 1.0) {
+  if (roundedReq <= 1) {
     return {
       possible: true,
       message: `¡Ya aseguraste tu meta! Con un 1.0 (nota mínima) en el ${remaining}% restante, tu promedio será mayor o igual a ${targetAverage.value}.`,
-      requiredGrade: 1.0,
+      requiredGrade: 1,
       type: 'secured'
     };
-  } else if (roundedReq > 7.0) {
+  } else if (roundedReq > 7) {
     return {
       possible: false,
       message: `Matemáticamente imposible. Para alcanzar un ${targetAverage.value}, necesitas obtener un ${roundedReq} en el ${remaining}% restante (nota máxima es 7.0).`,
@@ -111,7 +111,7 @@ const handleAddGrade = () => {
   if (!selectedSubjectId.value || !newGradeName.value.trim() || newGradeVal.value === null || newGradeWeight.value === null) return;
   
   // Validations
-  if (newGradeVal.value < 1.0 || newGradeVal.value > 7.0) {
+  if (newGradeVal.value < 1 || newGradeVal.value > 7) {
     alert('La nota debe estar entre 1.0 y 7.0 según el sistema de evaluación chileno.');
     return;
   }
@@ -359,8 +359,8 @@ const handleDeleteSubject = (id: string) => {
                     type="range" 
                     id="target-avg-slider" 
                     v-model="targetAverage" 
-                    min="4.0" 
-                    max="7.0" 
+                    min="4" 
+                    max="7" 
                     step="0.1" 
                   />
                   <span class="target-value">{{ Number(targetAverage).toFixed(1) }}</span>

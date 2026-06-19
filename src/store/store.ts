@@ -4,7 +4,6 @@ import type {
   Task,
   GradeEvaluation,
   ScheduleItem,
-  Classroom,
   AppState,
   UserAccount
 } from '../types/models';
@@ -16,14 +15,14 @@ import {
 } from '../services/apiService';
 
 // Re-export type definitions so views can still import them if needed
-export type { Subject, Task, GradeEvaluation, ScheduleItem, Classroom, AppState, UserAccount };
+export type { Subject, Task, GradeEvaluation, ScheduleItem, Classroom, AppState, UserAccount } from '../types/models';
 
 // Helper to check if subject has all prerequisites approved
 export function isPrerequisitesApproved(subject: Subject, allSubjects: Subject[]): boolean {
   if (!subject.prerequisites || subject.prerequisites.length === 0) return true;
   return subject.prerequisites.every(prereqCode => {
     const prereq = allSubjects.find(s => s.code === prereqCode);
-    return prereq && prereq.status === 'Approved';
+    return prereq?.status === 'Approved';
   });
 }
 
@@ -134,10 +133,10 @@ export async function saveState() {
         grades: store.grades,
         schedule: store.schedule
       });
-      if (!data.success) {
-        console.error('❌ Error en sincronización MySQL:', data.message);
-      } else {
+      if (data.success) {
         console.log('🔄 Sincronización exitosa con MySQL.');
+      } else {
+        console.error('❌ Error en sincronización MySQL:', data.message);
       }
     } catch (error) {
       console.error('❌ Error al conectar con servidor para sincronizar:', error);
@@ -233,7 +232,7 @@ export function updateSubjectRunningAverage(subjectId: string) {
   
   const avg = calculateSubjectAverage(subjectId);
   if (avg > 0) {
-    subject.grade = parseFloat(avg.toFixed(2));
+    subject.grade = Number.parseFloat(avg.toFixed(2));
   } else {
     subject.grade = null;
   }
@@ -265,7 +264,7 @@ export function updateSubject(id: string, updated: Partial<Subject>) {
     
     // If status changed to Approved, make sure grade has a value (e.g. 4.0 if null)
     if (updated.status === 'Approved' && store.subjects[index].grade === null) {
-      store.subjects[index].grade = 4.0;
+      store.subjects[index].grade = 4;
     }
     
     // If status is not approved, recalculate average
@@ -386,7 +385,7 @@ export function getCurriculumProgress(): number {
 // Overall GPA (Weighted by credits of approved subjects)
 export function getGPA(): number {
   const approved = store.subjects.filter(s => s.status === 'Approved' && s.grade !== null);
-  if (approved.length === 0) return 0.0;
+  if (approved.length === 0) return 0;
   
   let weightedGradesSum = 0;
   let totalCredits = 0;
@@ -396,14 +395,14 @@ export function getGPA(): number {
     totalCredits += s.credits;
   });
   
-  if (totalCredits === 0) return 0.0;
-  return parseFloat((weightedGradesSum / totalCredits).toFixed(2));
+  if (totalCredits === 0) return 0;
+  return Number.parseFloat((weightedGradesSum / totalCredits).toFixed(2));
 }
 
 // Semestral average (Current running average weighted by credits for current semester subjects)
 export function getCurrentSemesterGPA(): number {
   const current = store.subjects.filter(s => s.status === 'Current');
-  if (current.length === 0) return 0.0;
+  if (current.length === 0) return 0;
   
   let weightedGradesSum = 0;
   let totalCredits = 0;
@@ -416,8 +415,8 @@ export function getCurrentSemesterGPA(): number {
     }
   });
   
-  if (totalCredits === 0) return 0.0;
-  return parseFloat((weightedGradesSum / totalCredits).toFixed(2));
+  if (totalCredits === 0) return 0;
+  return Number.parseFloat((weightedGradesSum / totalCredits).toFixed(2));
 }
 
 // Initialize the store immediately
