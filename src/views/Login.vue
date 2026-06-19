@@ -22,7 +22,17 @@ const formatRUT = (value: string) => {
   let dv = cleaned.slice(-1);
   let num = cleaned.slice(0, -1);
   
-  let formattedNum = num.replaceAll(/\B(?=(\d{3})+(?!\d))/g, ".");
+  // Format digits with dots from right to left without lookahead regex to prevent ReDoS
+  let formattedNum = '';
+  let count = 0;
+  for (let i = num.length - 1; i >= 0; i--) {
+    formattedNum = num[i] + formattedNum;
+    count++;
+    if (count === 3 && i > 0) {
+      formattedNum = '.' + formattedNum;
+      count = 0;
+    }
+  }
   return `${formattedNum}-${dv}`;
 };
 
