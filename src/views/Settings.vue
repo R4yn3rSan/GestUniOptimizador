@@ -1,4 +1,7 @@
 <script setup lang="ts">
+// HISTORIA #33: Menú de Configuración y Preferencias
+// Vista principal para configurar la apariencia (tema claro/oscuro), periodo académico inicial y notificaciones.
+
 import { ref, onMounted } from 'vue';
 import { preferencesService } from '../services/preferencesService';
 import { store } from '../store/store';
@@ -12,6 +15,8 @@ const preferences = ref({
 
 const saving = ref(false);
 
+// ====== CARGAR CONFIGURACIÓN ======
+// Carga las preferencias de tema, periodo académico y notificaciones desde la base de datos o el almacenamiento local.
 const loadData = async () => {
     try {
         const run = store.session.studentRun || '12.345.678-9';
@@ -32,6 +37,8 @@ const loadData = async () => {
     }
 };
 
+// ====== GUARDAR CAMBIOS DE PREFERENCIAS ======
+// Persiste en la base de datos los cambios en la apariencia, periodo y notificaciones del usuario.
 const savePreferences = async () => {
     saving.value = true;
     try {

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+// Interruptor de Tema (Apariencia)
+// Permite alternar de manera visual entre el tema claro (Light) y oscuro (Dark) en la configuración.
 
 defineProps<{
     modelValue: string; // 'light' or 'dark'

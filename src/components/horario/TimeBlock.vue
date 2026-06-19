@@ -1,4 +1,7 @@
 <script setup lang="ts">
+// Bloque de Tiempo (Horario)
+// Muestra un bloque de clase individual en la grilla semanal con datos del curso, profesor y sala.
+
 import { Trash2 } from '@lucide/vue';
 
 defineProps<{

@@ -1,4 +1,7 @@
 <script setup lang="ts">
+// Tarjeta de Asignatura (Malla)
+// Representa una asignatura individual en la malla con su código, créditos, pre-requisitos y estado de avance.
+
 import { Pencil, Trash2 } from 'lucide-vue-next';
 
 const props = withDefaults(defineProps<{

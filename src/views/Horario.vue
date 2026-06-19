@@ -1,4 +1,7 @@
 <script setup lang="ts">
+// HISTORIA #32: Gestor de Horario de Clases
+// Vista principal para visualizar el horario semanal de clases e inscribir o dar de baja asignaturas.
+
 import { ref, onMounted, computed } from 'vue';
 import { scheduleService } from '../services/scheduleService';
 import { store } from '../store/store';
@@ -15,6 +18,8 @@ const actionLoading = ref(false);
 const days = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
 const hours = ['08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00', '19:00', '20:00'];
 
+// ====== CARGAR DATOS DEL HORARIO ======
+// Obtiene del backend las asignaturas disponibles para inscribir y las inscritas por el alumno.
 const loadData = async () => {
     loading.value = true;
     try {
@@ -118,7 +123,8 @@ const filteredSections = computed(() => {
     );
 });
 
-// Enroll section handler
+// ====== INSCRIBIR ASIGNATURA ======
+// Envía una solicitud para inscribir la sección seleccionada y recarga el horario si es exitoso.
 const enroll = async (sectionId: string) => {
     actionLoading.value = true;
     try {
@@ -133,7 +139,8 @@ const enroll = async (sectionId: string) => {
     }
 };
 
-// Drop section handler
+// ====== DAR DE BAJA ASIGNATURA ======
+// Desinscribe al estudiante de la sección seleccionada tras solicitar una confirmación en pantalla.
 const confirmDrop = async (sectionId: string, courseName: string) => {
     if (!confirm(`¿Estás seguro de que deseas dar de baja la asignatura "${courseName}"?`)) return;
     actionLoading.value = true;

@@ -1,4 +1,7 @@
 <script setup lang="ts">
+// HISTORIA #31: Control de Malla Curricular Interactiva
+// Vista principal para visualizar y editar la malla académica, prerrequisitos y el avance del estudiante.
+
 import { ref, onMounted, computed } from 'vue';
 import { mallaService } from '../services/mallaService';
 import CourseCard from '../components/malla/CourseCard.vue';
@@ -29,6 +32,8 @@ const courseForm = ref({
   prerequisites: [] as string[]
 });
 
+// ====== CARGAR CARRERAS ======
+// Carga todas las carreras registradas en el sistema y selecciona una por defecto.
 const loadCareers = async (selectLast = false) => {
     try {
         careers.value = await mallaService.getCareers();
@@ -45,6 +50,8 @@ const loadCareers = async (selectLast = false) => {
     }
 };
 
+// ====== OBTENER ESTRUCTURA DE LA MALLA ======
+// Recupera la lista completa de asignaturas de la carrera seleccionada para representarla en pantalla.
 const loadCurriculum = async () => {
     if (!selectedCareer.value) return;
     loading.value = true;
@@ -144,7 +151,8 @@ const openEditCourseModal = (course: any) => {
   showCourseModal.value = true;
 };
 
-// Guardar ramo (Crear o Editar)
+// ====== GUARDAR RAMO (CREAR O EDITAR) ======
+// Agrega un nuevo ramo o actualiza la información básica y prerrequisitos del ramo seleccionado.
 const handleSaveCourse = async () => {
   try {
     if (isEditingCourse.value) {
@@ -174,7 +182,8 @@ const handleSaveCourse = async () => {
   }
 };
 
-// Eliminar ramo
+// ====== ELIMINAR RAMO ======
+// Elimina permanentemente el ramo especificado de la malla de la carrera.
 const handleDeleteCourse = async (courseId: string) => {
   if (!confirm('¿Estás seguro de que deseas eliminar este ramo de la malla curricular?')) return;
   try {
