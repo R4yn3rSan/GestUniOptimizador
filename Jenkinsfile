@@ -9,6 +9,30 @@ pipeline {
             }
         }
 
+        stage('Análisis SonarQube') {
+            environment {
+                // Llama al scanner usando el nombre exacto que configuraste en Jenkins Tools
+                scannerHome = tool 'sonar-scanner'
+            }
+            steps {
+                echo 'Iniciando el análisis estático de código con SonarQube...'
+                // Llama al servidor usando el nombre exacto que configuraste en Jenkins System
+                withSonarQubeEnv('sonarqube') {
+                    sh "${scannerHome}/bin/sonar-scanner"
+                }
+            }
+        }
+        
+        stage('Quality Gate') {
+            steps {
+                echo 'Esperando la evaluación del Quality Gate de SonarQube...'
+                // Detiene el pipeline si el código no cumple con los estándares mínimos
+                timeout(time: 10, unit: 'MINUTES') {
+                    waitForQualityGate abortPipeline: true
+                }
+            }
+        }
+
         stage('Construcción y Despliegue en Servidor Ubuntu') {
             steps {
                 echo 'Conectando al servidor para compilar el frontend...'
