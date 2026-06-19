@@ -1,6 +1,6 @@
 pipeline {
     agent any
-    
+
     stages {
         stage('Checkout') {
             steps {
@@ -8,7 +8,7 @@ pipeline {
                 checkout scm
             }
         }
-        
+
         stage('Construcción y Despliegue en Servidor Ubuntu') {
             steps {
                 echo 'Conectando al servidor para compilar el frontend...'
@@ -16,23 +16,32 @@ pipeline {
                 sshagent(credentials: ['Credencial-GestUni']) {
                     sh '''
                         ssh -o StrictHostKeyChecking=no icin@192.168.50.22 "
-                        # Detiene el script inmediatamente si algún comando falla
                         set -e
                         
-                        echo '1. Entrando a la carpeta del frontend en el servidor...'
-                        cd /home/icin/gestuni/prod/Frontend
+                        echo '1. Revisando si el profe borró la carpeta del frontend...'
+                        mkdir -p /home/icin/gestuni/prod
+                        cd /home/icin/gestuni/prod
                         
-                        echo '2. Forzando sincronización exacta con Gitea...'
-                        git fetch origin
-                        git reset --hard origin/main
+                        # Si NO existe la carpeta con la conexión a git...
+                        if [ ! -d Frontend/.git ]; then
+                            echo '⚠️ La carpeta no existe. Clonando desde cero...'
+                            rm -rf Frontend
+                            git clone http://192.168.50.28:3000/RSanchez/GestUni-FrontEnd.git Frontend
+                            cd Frontend
+                        else
+                            echo '✅ La carpeta ya existe. Actualizando el código...'
+                            cd Frontend
+                            git fetch origin
+                            git reset --hard origin/main
+                        fi
                         
-                        echo '3. Instalando dependencias de Vue...'
+                        echo '2. Instalando dependencias de Vue...'
                         npm install
                         
-                        echo '4. Compilando el proyecto para producción...'
+                        echo '3. Compilando el proyecto para producción...'
                         npm run build
                         
-                        echo '5. Desplegando los archivos estáticos en el servidor web...'
+                        echo '4. Desplegando los archivos estáticos en el servidor web...'
                         rm -rf /var/www/html/gestuni/*
                         cp -r dist/* /var/www/html/gestuni/
                         "
