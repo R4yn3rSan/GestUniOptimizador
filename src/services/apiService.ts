@@ -1,7 +1,7 @@
 import type { RegisterRequestDto, RegisterResponseDto, LoginRequestDto, LoginResponseDto } from '../dto/auth.dto';
 import type { UserDataResponseDto, SyncRequestDto, SyncResponseDto } from '../dto/academic.dto';
 
-const baseURL = 'https://192.168.50.22:5002/api';
+const baseURL = 'http://192.168.50.22:5002/api';
 
 /**
  * Registra una nueva cuenta de usuario en el servidor.
