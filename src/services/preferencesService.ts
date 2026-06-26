@@ -1,4 +1,4 @@
-const API_URL = 'https://192.168.50.22:5002/api/preferences';
+const API_URL = 'http://192.168.50.22:5002/api/preferences';
 
 export const preferencesService = {
   async getPreferences(userRun: string) {
