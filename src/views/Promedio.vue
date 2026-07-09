@@ -215,12 +215,12 @@ const handleDeleteSubject = (id: string) => {
         <h4>Agregar tu Primer Ramo</h4>
         <div class="form-group">
           <label for="subj-name-empty">Nombre del Ramo</label>
-          <input type="text" id="subj-name-empty" v-model="newSubjName" placeholder="Ej. Cálculo II, Estructuras de Datos" required />
+          <input type="text" id="subj-name-empty" v-model="newSubjName" placeholder="Ej. Cálculo II, Estructuras de Datos" maxlength="100" required />
         </div>
         <div class="form-row-2">
           <div class="form-group">
             <label for="subj-code-empty">Código</label>
-            <input type="text" id="subj-code-empty" v-model="newSubjCode" placeholder="Ej. MAT120, INF120" required />
+            <input type="text" id="subj-code-empty" v-model="newSubjCode" placeholder="Ej. MAT120, INF120" maxlength="20" required />
           </div>
           <div class="form-group">
             <label for="subj-credits-empty">Créditos</label>
@@ -303,7 +303,7 @@ const handleDeleteSubject = (id: string) => {
               <form @submit.prevent="handleAddGrade" class="add-grade-form">
                 <div class="form-group">
                   <label for="grade-name">Descripción</label>
-                  <input type="text" id="grade-name" v-model="newGradeName" placeholder="Ej. Certamen 1, Tarea 1" required />
+                  <input type="text" id="grade-name" v-model="newGradeName" placeholder="Ej. Certamen 1, Tarea 1" maxlength="100" required />
                 </div>
                 <div class="form-row-2">
                   <div class="form-group">
@@ -418,12 +418,12 @@ const handleDeleteSubject = (id: string) => {
           <form @submit.prevent="handleCreateSubject" class="modal-form">
             <div class="form-group">
               <label for="subj-name">Nombre de Asignatura</label>
-              <input type="text" id="subj-name" v-model="newSubjName" placeholder="Ej. Cálculo II, Estructuras de Datos" required />
+              <input type="text" id="subj-name" v-model="newSubjName" placeholder="Ej. Cálculo II, Estructuras de Datos" maxlength="100" required />
             </div>
             <div class="form-row-2">
               <div class="form-group">
                 <label for="subj-code">Código</label>
-                <input type="text" id="subj-code" v-model="newSubjCode" placeholder="Ej. MAT120, INF120" required />
+                <input type="text" id="subj-code" v-model="newSubjCode" placeholder="Ej. MAT120, INF120" maxlength="20" required />
               </div>
               <div class="form-group">
                 <label for="subj-credits">Créditos</label>

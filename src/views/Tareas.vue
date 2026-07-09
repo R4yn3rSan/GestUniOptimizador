@@ -59,7 +59,7 @@ const activeTab = ref<'board' | 'calendar'>('board');
 
 <template>
   <div class="tareas-container animate-fade-in">
-    <!-- Header -->
+    <!-- Cabecera -->
     <div class="tareas-header">
       <div class="title-section">
         <h1 class="page-title">Tareas y Pruebas</h1>
@@ -67,7 +67,7 @@ const activeTab = ref<'board' | 'calendar'>('board');
       </div>
 
       <div class="tareas-actions">
-        <!-- Subject Filter -->
+        <!-- Filtro de Asignaturas -->
         <div class="filter-wrapper">
           <select id="subject-filter" v-model="selectedSubjectFilter">
             <option value="all">Todos los Ramos</option>
@@ -83,7 +83,7 @@ const activeTab = ref<'board' | 'calendar'>('board');
       </div>
     </div>
 
-    <!-- Tab Selector -->
+    <!-- Selector de Pestañas -->
     <div class="tab-selector-container">
       <div class="tab-selector glass-panel">
         <button 
@@ -103,7 +103,7 @@ const activeTab = ref<'board' | 'calendar'>('board');
       </div>
     </div>
 
-    <!-- Kanban Board Grid -->
+    <!-- Cuadrícula del Tablero Kanban -->
     <KanbanBoard 
       v-if="activeTab === 'board'"
       :todoTasks="todoTasks"
@@ -117,7 +117,7 @@ const activeTab = ref<'board' | 'calendar'>('board');
       @toggleDone="toggleTaskQuickDone"
     />
 
-    <!-- Calendar View -->
+    <!-- Vista de Calendario -->
     <CalendarGrid 
       v-else
       :currentMonthName="currentMonthName"
@@ -132,7 +132,7 @@ const activeTab = ref<'board' | 'calendar'>('board');
       @editTask="openEditModal"
     />
 
-    <!-- Add Modal -->
+    <!-- Modal para Agregar Pendiente -->
     <div class="modal-overlay" v-if="isAddModalOpen" @click.self="isAddModalOpen = false">
       <div class="modal-card glass-panel animate-fade-in">
         <div class="modal-header">
@@ -164,18 +164,24 @@ const activeTab = ref<'board' | 'calendar'>('board');
 
             <div class="form-group">
               <label for="add-task-title">Título</label>
-              <input type="text" id="add-task-title" v-model="formTitle" placeholder="Ej. Certamen 1, Informe 2, Resolver guía..." required />
+              <input type="text" id="add-task-title" v-model="formTitle" placeholder="Ej. Certamen 1, Informe 2, Resolver guía..." maxlength="100" required />
             </div>
 
             <div class="form-group">
               <label for="add-task-desc">Descripción (Opcional)</label>
-              <textarea id="add-task-desc" v-model="formDesc" rows="2" placeholder="Detalla los requisitos o descripción general..."></textarea>
+              <textarea id="add-task-desc" v-model="formDesc" rows="2" placeholder="Detalla los requisitos o descripción general..." maxlength="1000"></textarea>
+              <div class="char-count-wrapper">
+                <span class="char-counter">{{ formDesc ? formDesc.length : 0 }}/1000</span>
+              </div>
             </div>
 
-            <!-- Conditionally show syllabus/temario for exams -->
+            <!-- Mostrar condicionalmente el temario/contenido para exámenes -->
             <div class="form-group animate-fade-in" v-if="formType === 'exam'">
               <label for="add-task-syllabus">Contenido / Temario de la Prueba</label>
-              <textarea id="add-task-syllabus" v-model="formSyllabus" rows="3" placeholder="Detalla los contenidos evaluados..."></textarea>
+              <textarea id="add-task-syllabus" v-model="formSyllabus" rows="3" placeholder="Detalla los contenidos evaluados..." maxlength="1000"></textarea>
+              <div class="char-count-wrapper">
+                <span class="char-counter">{{ formSyllabus ? formSyllabus.length : 0 }}/1000</span>
+              </div>
             </div>
 
             <div class="form-row-2">
@@ -222,7 +228,7 @@ const activeTab = ref<'board' | 'calendar'>('board');
       </div>
     </div>
 
-    <!-- Edit Modal -->
+    <!-- Modal para Editar Pendiente -->
     <div class="modal-overlay" v-if="isEditModalOpen" @click.self="isEditModalOpen = false">
       <div class="modal-card glass-panel animate-fade-in">
         <div class="modal-header">
@@ -254,18 +260,24 @@ const activeTab = ref<'board' | 'calendar'>('board');
 
             <div class="form-group">
               <label for="edit-task-title">Título</label>
-              <input type="text" id="edit-task-title" v-model="formTitle" required />
+              <input type="text" id="edit-task-title" v-model="formTitle" maxlength="100" required />
             </div>
 
             <div class="form-group">
               <label for="edit-task-desc">Descripción (Opcional)</label>
-              <textarea id="edit-task-desc" v-model="formDesc" rows="2"></textarea>
+              <textarea id="edit-task-desc" v-model="formDesc" rows="2" maxlength="1000"></textarea>
+              <div class="char-count-wrapper">
+                <span class="char-counter">{{ formDesc ? formDesc.length : 0 }}/1000</span>
+              </div>
             </div>
 
-            <!-- Conditionally show syllabus/temario for exams -->
+            <!-- Mostrar condicionalmente el temario/contenido para exámenes -->
             <div class="form-group animate-fade-in" v-if="formType === 'exam'">
               <label for="edit-task-syllabus">Contenido / Temario de la Prueba</label>
-              <textarea id="edit-task-syllabus" v-model="formSyllabus" rows="3"></textarea>
+              <textarea id="edit-task-syllabus" v-model="formSyllabus" rows="3" maxlength="1000"></textarea>
+              <div class="char-count-wrapper">
+                <span class="char-counter">{{ formSyllabus ? formSyllabus.length : 0 }}/1000</span>
+              </div>
             </div>
 
             <div class="form-row-2">
@@ -323,4 +335,16 @@ const activeTab = ref<'board' | 'calendar'>('board');
 <style>
 /* Los estilos se movieron o están definidos globalmente. Para mantener compatibilidad si no están globales, dejamos la etiqueta style (sin scoped) para que afecte a los componentes hijos KanbanBoard y CalendarGrid. */
 @import '../assets/tareas.css';
+</style>
+
+<style scoped>
+.char-count-wrapper {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 0.25rem;
+}
+.char-counter {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
 </style>

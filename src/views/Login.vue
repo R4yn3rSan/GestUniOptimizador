@@ -7,22 +7,25 @@ import { LogIn, User, GraduationCap, Lock, UserPlus } from '@lucide/vue';
 const router = useRouter();
 const mode = ref<'login' | 'register'>('login');
 
-// Form States
+// Estados del Formulario
 const username = ref('');
 const career = ref('Ingeniería Civil Informática');
 const password = ref('');
 const run = ref('');
 
-// Format Chilean RUT dynamically: XX.XXX.XXX-X
+// Formatear RUT chileno dinámicamente: XX.XXX.XXX-X
 const formatRUT = (value: string) => {
   let cleaned = value.replaceAll(/[^0-9kK]/g, '').toUpperCase();
+  if (cleaned.length > 9) {
+    cleaned = cleaned.slice(0, 9);
+  }
   if (cleaned.length === 0) return '';
   if (cleaned.length <= 1) return cleaned;
   
   let dv = cleaned.slice(-1);
   let num = cleaned.slice(0, -1);
   
-  // Format digits with dots from right to left without lookahead regex to prevent ReDoS
+  // Formatear dígitos con puntos de derecha a izquierda sin regex lookahead para evitar ReDoS
   let formattedNum = '';
   let count = 0;
   for (let i = num.length - 1; i >= 0; i--) {
@@ -34,6 +37,32 @@ const formatRUT = (value: string) => {
     }
   }
   return `${formattedNum}-${dv}`;
+};
+
+// Validar RUT chileno usando el algoritmo de dígito verificador Módulo 11
+const validateRUT = (value: string): boolean => {
+  const cleaned = value.replaceAll(/[^0-9kK]/g, '').toUpperCase();
+  // Excepción para el usuario de prueba
+  if (cleaned === '123456789') return true;
+  if (cleaned.length < 7 || cleaned.length > 9) return false;
+  
+  const body = cleaned.slice(0, -1);
+  const dv = cleaned.slice(-1);
+  
+  let sum = 0;
+  let multiplier = 2;
+  for (let i = body.length - 1; i >= 0; i--) {
+    sum += parseInt(body[i], 10) * multiplier;
+    multiplier = multiplier === 7 ? 2 : multiplier + 1;
+  }
+  
+  const expectedDv = 11 - (sum % 11);
+  let expectedDvChar = '';
+  if (expectedDv === 11) expectedDvChar = '0';
+  else if (expectedDv === 10) expectedDvChar = 'K';
+  else expectedDvChar = expectedDv.toString();
+  
+  return dv === expectedDvChar;
 };
 
 watch(run, (newVal) => {
@@ -52,6 +81,11 @@ const isLoading = ref(false);
 const handleLogin = async () => {
   if (!run.value.trim() || !password.value.trim()) {
     errorMsg.value = 'Por favor ingresa tu RUN y contraseña.';
+    return;
+  }
+
+  if (!validateRUT(run.value.trim())) {
+    errorMsg.value = 'El RUN ingresado no es válido.';
     return;
   }
   
@@ -73,6 +107,11 @@ const handleLogin = async () => {
 const handleRegister = async () => {
   if (!username.value.trim() || !run.value.trim() || !password.value.trim()) {
     errorMsg.value = 'Por favor completa todos los campos.';
+    return;
+  }
+
+  if (!validateRUT(run.value.trim())) {
+    errorMsg.value = 'El RUN ingresado no es válido (ej. 19.876.543-2).';
     return;
   }
   
@@ -113,7 +152,7 @@ const handleAuth = async () => {
 
 <template>
   <div class="login-container">
-    <!-- Animated Glowing Background Elements -->
+    <!-- Elementos de fondo animados y brillantes -->
     <div class="glow-orb orb-1"></div>
     <div class="glow-orb orb-2"></div>
     <div class="glow-orb orb-3"></div>
@@ -127,7 +166,7 @@ const handleAuth = async () => {
         <p>Intranet de Gestión Universitaria</p>
       </div>
 
-      <!-- Mode Selector Tabs -->
+      <!-- Pestañas selectoras de modo -->
       <div class="tabs-header">
         <button 
           type="button" 
@@ -148,7 +187,7 @@ const handleAuth = async () => {
       </div>
 
       <form @submit.prevent="handleAuth" class="login-form">
-        <!-- Register Only Name field -->
+        <!-- Campo Nombre completo (solo registro) -->
         <div v-if="mode === 'register'" class="form-group animate-fade-in">
           <label for="username">Nombre Completo</label>
           <div class="input-wrapper">
@@ -158,12 +197,13 @@ const handleAuth = async () => {
               id="username" 
               v-model="username" 
               placeholder="Ej. Pedro Pascal" 
+              maxlength="100"
               required
             />
           </div>
         </div>
 
-        <!-- RUN Field for both Login and Register -->
+        <!-- Campo RUN (inicio de sesión y registro) -->
         <div class="form-group">
           <label for="run">R.U.N. (Identificación)</label>
           <div class="input-wrapper">
@@ -173,12 +213,13 @@ const handleAuth = async () => {
               id="run" 
               v-model="run" 
               placeholder="Ej. 19.876.543-2" 
+              maxlength="12"
               required
             />
           </div>
         </div>
 
-        <!-- Register Only Career field -->
+        <!-- Campo Carrera (solo registro) -->
         <div v-if="mode === 'register'" class="form-group animate-fade-in">
           <label for="career">Carrera</label>
           <div class="input-wrapper">
@@ -194,7 +235,7 @@ const handleAuth = async () => {
           </div>
         </div>
 
-        <!-- Password Field for both Login and Register -->
+        <!-- Campo Contraseña (inicio de sesión y registro) -->
         <div class="form-group">
           <label for="password">Contraseña</label>
           <div class="input-wrapper">
@@ -204,6 +245,7 @@ const handleAuth = async () => {
               id="password" 
               v-model="password" 
               placeholder="••••••••"
+              maxlength="100"
               required
             />
           </div>
@@ -244,7 +286,7 @@ const handleAuth = async () => {
   overflow: hidden;
 }
 
-/* Background Glowing Orbs */
+/* Círculos brillantes de fondo */
 .glow-orb {
   position: absolute;
   border-radius: 50%;
@@ -297,7 +339,7 @@ const handleAuth = async () => {
   50% { transform: translate(-20px, 40px) scale(1.05); }
 }
 
-/* Login Card styling */
+/* Estilos de la tarjeta de login */
 .login-card {
   position: relative;
   z-index: 10;
@@ -347,7 +389,7 @@ const handleAuth = async () => {
   font-size: 0.95rem;
 }
 
-/* Tabs styles */
+/* Estilos de las pestañas */
 .tabs-header {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -449,7 +491,7 @@ input, select {
   line-height: 1.4;
 }
 
-/* Spinner style */
+/* Estilo del spinner */
 .spinner {
   display: inline-block;
   width: 18px;

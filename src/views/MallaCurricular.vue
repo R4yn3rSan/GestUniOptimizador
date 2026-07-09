@@ -29,14 +29,21 @@ const courseForm = ref({
   name: '',
   credits: 4,
   semester: 1,
-  prerequisites: [] as string[]
+  prerequisites: [] as string[],
+  hasSchedule: false,
+  day_of_week: 1,
+  start_time: '08:00',
+  end_time: '09:30',
+  classroom: '',
+  teacher: ''
 });
 
 // ====== CARGAR CARRERAS ======
 // Carga todas las carreras registradas en el sistema y selecciona una por defecto.
 const loadCareers = async (selectLast = false) => {
     try {
-        careers.value = await mallaService.getCareers();
+        const run = store.session.studentRun || undefined;
+        careers.value = await mallaService.getCareers(run);
         if (careers.value.length > 0) {
             if (selectLast) {
               selectedCareer.value = careers.value[careers.value.length - 1].id;
@@ -105,7 +112,8 @@ const toggleEditing = () => {
 const handleCreateCareer = async () => {
   if (!newCareerName.value || newCareerSemesters.value < 1) return;
   try {
-    await mallaService.createCareer(newCareerName.value, newCareerSemesters.value);
+    const run = store.session.studentRun || undefined;
+    await mallaService.createCareer(newCareerName.value, newCareerSemesters.value, run);
     newCareerName.value = '';
     showNewCareerModal.value = false;
     await loadCareers(true);
@@ -132,7 +140,13 @@ const openAddCourseModal = (semesterNumber: number) => {
     name: '',
     credits: 4,
     semester: semesterNumber,
-    prerequisites: []
+    prerequisites: [],
+    hasSchedule: false,
+    day_of_week: 1,
+    start_time: '08:00',
+    end_time: '09:30',
+    classroom: '',
+    teacher: ''
   };
   showCourseModal.value = true;
 };
@@ -141,12 +155,19 @@ const openAddCourseModal = (semesterNumber: number) => {
 const openEditCourseModal = (course: any) => {
   isEditingCourse.value = true;
   editingCourseId.value = course.id;
+  const hasSched = course.day_of_week !== undefined && course.day_of_week !== null;
   courseForm.value = {
     code: course.code,
     name: course.name,
     credits: course.credits,
     semester: course.semester,
-    prerequisites: [...(course.prerequisites || [])]
+    prerequisites: [...(course.prerequisites || [])],
+    hasSchedule: hasSched,
+    day_of_week: course.day_of_week || 1,
+    start_time: course.start_time ? course.start_time.substring(0, 5) : '08:00',
+    end_time: course.end_time ? course.end_time.substring(0, 5) : '09:30',
+    classroom: course.classroom || '',
+    teacher: course.teacher || ''
   };
   showCourseModal.value = true;
 };
@@ -155,6 +176,12 @@ const openEditCourseModal = (course: any) => {
 // Agrega un nuevo ramo o actualiza la información básica y prerrequisitos del ramo seleccionado.
 const handleSaveCourse = async () => {
   try {
+    const day = courseForm.value.hasSchedule ? courseForm.value.day_of_week : null;
+    const start = courseForm.value.hasSchedule ? courseForm.value.start_time : null;
+    const end = courseForm.value.hasSchedule ? courseForm.value.end_time : null;
+    const room = courseForm.value.hasSchedule ? courseForm.value.classroom : null;
+    const prof = courseForm.value.hasSchedule ? courseForm.value.teacher : null;
+
     if (isEditingCourse.value) {
       await mallaService.updateCourse(
         editingCourseId.value, 
@@ -162,7 +189,12 @@ const handleSaveCourse = async () => {
         courseForm.value.code, 
         courseForm.value.credits, 
         courseForm.value.semester, 
-        courseForm.value.prerequisites
+        courseForm.value.prerequisites,
+        day,
+        start,
+        end,
+        room,
+        prof
       );
     } else {
       await mallaService.createCourse(
@@ -171,7 +203,12 @@ const handleSaveCourse = async () => {
         courseForm.value.code, 
         courseForm.value.credits, 
         courseForm.value.semester, 
-        courseForm.value.prerequisites
+        courseForm.value.prerequisites,
+        day,
+        start,
+        end,
+        room,
+        prof
       );
     }
     showCourseModal.value = false;
@@ -266,7 +303,7 @@ onMounted(() => {
         <form @submit.prevent="handleCreateCareer">
           <div class="form-group">
             <label for="careerName">Nombre de la Carrera</label>
-            <input id="careerName" v-model="newCareerName" type="text" placeholder="Ej. Ingeniería en Software" required />
+            <input id="careerName" v-model="newCareerName" type="text" placeholder="Ej. Ingeniería en Software" maxlength="100" required />
           </div>
           <div class="form-group">
             <label for="careerSemesters">Número de Semestres</label>
@@ -291,11 +328,11 @@ onMounted(() => {
           <div class="form-grid">
             <div class="form-group">
               <label for="courseCode">Código del Ramo</label>
-              <input id="courseCode" v-model="courseForm.code" type="text" placeholder="Ej. INF-101" :disabled="isEditingCourse" required />
+              <input id="courseCode" v-model="courseForm.code" type="text" placeholder="Ej. INF-101" :disabled="isEditingCourse" maxlength="20" required />
             </div>
             <div class="form-group">
               <label for="courseName">Nombre del Ramo</label>
-              <input id="courseName" v-model="courseForm.name" type="text" placeholder="Ej. Introducción a la Programación" required />
+              <input id="courseName" v-model="courseForm.name" type="text" placeholder="Ej. Introducción a la Programación" maxlength="100" required />
             </div>
             <div class="form-group">
               <label for="courseCredits">Créditos</label>
@@ -325,6 +362,50 @@ onMounted(() => {
               </div>
               <div v-if="availablePrerequisites.length === 0" class="no-prereqs">
                 No hay otros ramos disponibles en semestres anteriores para configurar como prerrequisitos.
+              </div>
+            </div>
+          </div>
+
+          <div class="divider" style="margin: 1.5rem 0 1rem 0; height: 1px; background-color: var(--border-color);"></div>
+
+          <div class="form-group schedule-toggle-section">
+            <label class="checkbox-container" style="display:flex; align-items:center; gap:0.5rem; cursor:pointer;">
+              <input type="checkbox" v-model="courseForm.hasSchedule" style="width: 18px; height: 18px;">
+              Configurar horario para inscribir este ramo en mi Horario de Clases
+            </label>
+          </div>
+
+          <div v-if="courseForm.hasSchedule" class="schedule-inputs-group animate-fade-in" style="margin-top: 1rem; display: flex; flex-direction: column; gap: 1.25rem;">
+            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1.25rem;">
+              <div class="form-group" style="margin-bottom: 0;">
+                <label for="courseDay">Día de la Semana</label>
+                <select id="courseDay" v-model.number="courseForm.day_of_week" required>
+                  <option :value="1">Lunes</option>
+                  <option :value="2">Martes</option>
+                  <option :value="3">Miércoles</option>
+                  <option :value="4">Jueves</option>
+                  <option :value="5">Viernes</option>
+                  <option :value="6">Sábado</option>
+                </select>
+              </div>
+              <div class="form-group" style="margin-bottom: 0;">
+                <label for="courseStart">Hora de Inicio</label>
+                <input id="courseStart" type="time" v-model="courseForm.start_time" required style="height: 38px; padding: 0.5rem; border-radius: 4px; border: 1px solid var(--border-color); background: var(--bg-surface); color: var(--text-primary);" />
+              </div>
+              <div class="form-group" style="margin-bottom: 0;">
+                <label for="courseEnd">Hora de Término</label>
+                <input id="courseEnd" type="time" v-model="courseForm.end_time" required style="height: 38px; padding: 0.5rem; border-radius: 4px; border: 1px solid var(--border-color); background: var(--bg-surface); color: var(--text-primary);" />
+              </div>
+            </div>
+            
+            <div style="display: grid; grid-template-columns: 1fr 2fr; gap: 1.25rem;">
+              <div class="form-group" style="margin-bottom: 0;">
+                <label for="courseClassroom">Sala</label>
+                <input id="courseClassroom" type="text" v-model="courseForm.classroom" placeholder="Ej. L-201" maxlength="50" required style="height: 38px; padding: 0.5rem; border-radius: 4px; border: 1px solid var(--border-color); background: var(--bg-surface); color: var(--text-primary);" />
+              </div>
+              <div class="form-group" style="margin-bottom: 0;">
+                <label for="courseTeacher">Profesor</label>
+                <input id="courseTeacher" type="text" v-model="courseForm.teacher" placeholder="Ej. Dr. Hector Gomez" maxlength="100" required style="height: 38px; padding: 0.5rem; border-radius: 4px; border: 1px solid var(--border-color); background: var(--bg-surface); color: var(--text-primary);" />
               </div>
             </div>
           </div>
