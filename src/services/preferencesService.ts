@@ -1,4 +1,5 @@
-const API_URL = 'http://192.168.50.22:5002/api/preferences';
+const isLocal = typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+const API_URL = isLocal ? 'http://localhost:3000/api/preferences' : 'http://192.168.50.22:5002/api/preferences';
 
 export const preferencesService = {
   async getPreferences(userRun: string) {
