@@ -1,9 +1,10 @@
-const isLocal = typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+const isLocal = typeof globalThis.window !== 'undefined' && (globalThis.window.location.hostname === 'localhost' || globalThis.window.location.hostname === '127.0.0.1');
 const API_URL = isLocal ? 'http://localhost:3000/api/curriculum' : 'http://192.168.50.22:5002/api/curriculum';
 
 export const mallaService = {
   async getCareers(studentRun?: string) {
-    const response = await fetch(`${API_URL}/careers${studentRun ? `?run=${studentRun}` : ''}`);
+    const query = studentRun ? '?run=' + studentRun : '';
+    const response = await fetch(`${API_URL}/careers${query}`);
     if (!response.ok) throw new Error('Error fetching careers');
     return await response.json();
   },
@@ -21,50 +22,20 @@ export const mallaService = {
     if (!response.ok) throw new Error('Error creating career');
     return await response.json();
   },
-  async createCourse(
-    careerId: string, 
-    name: string, 
-    code: string, 
-    credits: number, 
-    semester: number, 
-    prerequisites: string[],
-    day_of_week?: number | null,
-    start_time?: string | null,
-    end_time?: string | null,
-    classroom?: string | null,
-    teacher?: string | null
-  ) {
+  async createCourse(careerId: string, courseData: any) {
     const response = await fetch(`${API_URL}/courses`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ 
-        careerId, name, code, credits, semester, prerequisites,
-        day_of_week, start_time, end_time, classroom, teacher
-      })
+      body: JSON.stringify({ careerId, ...courseData })
     });
     if (!response.ok) throw new Error('Error creating course');
     return await response.json();
   },
-  async updateCourse(
-    courseId: string, 
-    name: string, 
-    code: string, 
-    credits: number, 
-    semester: number, 
-    prerequisites: string[],
-    day_of_week?: number | null,
-    start_time?: string | null,
-    end_time?: string | null,
-    classroom?: string | null,
-    teacher?: string | null
-  ) {
+  async updateCourse(courseId: string, courseData: any) {
     const response = await fetch(`${API_URL}/courses/${courseId}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ 
-        name, code, credits, semester, prerequisites,
-        day_of_week, start_time, end_time, classroom, teacher
-      })
+      body: JSON.stringify(courseData)
     });
     if (!response.ok) throw new Error('Error updating course');
     return await response.json();

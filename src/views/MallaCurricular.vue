@@ -185,30 +185,34 @@ const handleSaveCourse = async () => {
     if (isEditingCourse.value) {
       await mallaService.updateCourse(
         editingCourseId.value, 
-        courseForm.value.name, 
-        courseForm.value.code, 
-        courseForm.value.credits, 
-        courseForm.value.semester, 
-        courseForm.value.prerequisites,
-        day,
-        start,
-        end,
-        room,
-        prof
+        {
+          name: courseForm.value.name, 
+          code: courseForm.value.code, 
+          credits: courseForm.value.credits, 
+          semester: courseForm.value.semester, 
+          prerequisites: courseForm.value.prerequisites,
+          day_of_week: day,
+          start_time: start,
+          end_time: end,
+          classroom: room,
+          teacher: prof
+        }
       );
     } else {
       await mallaService.createCourse(
         selectedCareer.value,
-        courseForm.value.name, 
-        courseForm.value.code, 
-        courseForm.value.credits, 
-        courseForm.value.semester, 
-        courseForm.value.prerequisites,
-        day,
-        start,
-        end,
-        room,
-        prof
+        {
+          name: courseForm.value.name, 
+          code: courseForm.value.code, 
+          credits: courseForm.value.credits, 
+          semester: courseForm.value.semester, 
+          prerequisites: courseForm.value.prerequisites,
+          day_of_week: day,
+          start_time: start,
+          end_time: end,
+          classroom: room,
+          teacher: prof
+        }
       );
     }
     showCourseModal.value = false;
