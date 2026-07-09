@@ -23,6 +23,7 @@
   
   --accent: #0ea5e9;
   --accent-light: rgba(14, 165, 233, 0.08);
+  --info: #0ea5e9;
   
   --success: #10b981;
   --success-light: rgba(16, 185, 129, 0.08);
@@ -70,6 +71,7 @@
   
   --accent: #38bdf8;
   --accent-light: rgba(56, 189, 248, 0.12);
+  --info: #38bdf8;
   
   --success: #34d399;
   --success-light: rgba(52, 211, 153, 0.12);
