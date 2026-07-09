@@ -45,9 +45,14 @@ const loadCareers = async (selectLast = false) => {
         const run = store.session.studentRun || undefined;
         careers.value = await mallaService.getCareers(run);
         if (careers.value.length > 0) {
+            const userCareer = store.session.career;
+            const found = careers.value.find(c => c.id === userCareer || c.name === userCareer);
+            
             if (selectLast) {
               selectedCareer.value = careers.value[careers.value.length - 1].id;
-            } else if (!selectedCareer.value) {
+            } else if (found) {
+              selectedCareer.value = found.id;
+            } else {
               selectedCareer.value = careers.value[0].id;
             }
             await loadCurriculum();
