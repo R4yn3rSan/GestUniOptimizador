@@ -153,7 +153,7 @@ const handleCreateSubject = () => {
   const colors = ['#818cf8', '#38bdf8', '#2dd4bf', '#34d399', '#a78bfa', '#fb7185', '#f59e0b', '#f472b6'];
   
   let randomIndex = 0;
-  if (typeof globalThis.window !== 'undefined' && globalThis.window.crypto) {
+  if (globalThis.window !== undefined && globalThis.window.crypto) {
     const array = new Uint32Array(1);
     globalThis.window.crypto.getRandomValues(array);
     randomIndex = array[0] % colors.length;
