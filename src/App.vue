@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
-import { store, logout } from './store/store';
+import { store, logout, toastState } from './store/store';
 import { 
   LayoutDashboard, 
   Calendar, 
@@ -13,7 +13,9 @@ import {
   X,
   GraduationCap,
   Clock,
-  Settings
+  Settings,
+  CheckCircle,
+  AlertTriangle
 } from '@lucide/vue';
 
 const router = useRouter();
@@ -175,6 +177,20 @@ onMounted(() => {
     <template v-else>
       <router-view />
     </template>
+
+    <!-- Global Toast Notification -->
+    <transition name="toast-fade">
+      <div 
+        v-if="toastState.visible" 
+        class="global-toast glass-panel"
+        :class="toastState.type === 'success' ? 'toast-success' : 'toast-error'"
+      >
+        <CheckCircle v-if="toastState.type === 'success'" class="toast-icon" />
+        <AlertTriangle v-else class="toast-icon" />
+        <span>{{ toastState.message }}</span>
+        <button class="toast-close" @click="toastState.visible = false"><X class="close-icon" /></button>
+      </div>
+    </transition>
   </div>
 </template>
 
@@ -600,5 +616,68 @@ onMounted(() => {
 .profile-pill-link {
   text-decoration: none;
   cursor: pointer;
+}
+
+/* Toast Styles */
+.global-toast {
+  position: fixed;
+  bottom: 2rem;
+  right: 2rem;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1rem 1.25rem;
+  border-radius: var(--radius-md);
+  z-index: 1000;
+  box-shadow: var(--shadow-lg);
+  font-weight: 500;
+  max-width: 400px;
+}
+
+.toast-success {
+  border-left: 4px solid var(--success);
+}
+
+.toast-success .toast-icon {
+  color: var(--success);
+}
+
+.toast-error {
+  border-left: 4px solid var(--danger);
+}
+
+.toast-error .toast-icon {
+  color: var(--danger);
+}
+
+.toast-close {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  margin-left: auto;
+  padding: 0;
+  display: flex;
+}
+
+.toast-close:hover {
+  color: var(--text-primary);
+}
+
+.close-icon {
+  width: 16px;
+  height: 16px;
+}
+
+/* Toast Animation */
+.toast-fade-enter-active,
+.toast-fade-leave-active {
+  transition: all 0.3s ease;
+}
+
+.toast-fade-enter-from,
+.toast-fade-leave-to {
+  opacity: 0;
+  transform: translateY(20px);
 }
 </style>
