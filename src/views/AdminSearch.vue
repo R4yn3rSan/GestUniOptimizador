@@ -6,6 +6,7 @@ import { Search, LogOut, User, BarChart2, ShieldAlert, FileText, Download } from
 import { Bar } from 'vue-chartjs';
 import * as XLSX from 'xlsx';
 import { Chart as ChartJS, Title, Tooltip, Legend, BarElement, CategoryScale, LinearScale } from 'chart.js';
+import { baseURL } from '../services/apiService';
 
 ChartJS.register(Title, Tooltip, Legend, BarElement, CategoryScale, LinearScale);
 
@@ -58,7 +59,7 @@ const handleSearch = async () => {
   
   isLoading.value = true;
   try {
-    const response = await fetch(`http://localhost:3000/api/admin/users/${formattedRut}/grades-history`, {
+    const response = await fetch(`${baseURL}/admin/users/${formattedRut}/grades-history`, {
       headers: {
         'Authorization': adminStore.session.token
       }

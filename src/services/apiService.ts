@@ -2,7 +2,7 @@ import type { RegisterRequestDto, RegisterResponseDto, LoginRequestDto, LoginRes
 import type { UserDataResponseDto, SyncRequestDto, SyncResponseDto } from '../dto/academic.dto';
 
 const isLocal = globalThis.window?.location.hostname === 'localhost' || globalThis.window?.location.hostname === '127.0.0.1';
-const baseURL = isLocal ? 'http://localhost:3000/api' : 'http://192.168.50.22:5002/api';
+export const baseURL = isLocal ? 'http://localhost:3000/api' : 'http://192.168.50.22:5002/api';
 
 /**
  * Obtiene las cabeceras HTTP necesarias, incluyendo el token de seguridad si está disponible en localStorage.
