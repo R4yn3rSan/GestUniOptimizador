@@ -4,6 +4,7 @@ import type {
   Task,
   GradeEvaluation,
   ScheduleItem,
+  Classroom,
   AppState,
   UserAccount
 } from '../types/models';
@@ -14,6 +15,12 @@ import {
   apiSyncUserData
 } from '../services/apiService';
 
+// Re-export type definitions so views can still import them if needed
+export type { Subject, Task, GradeEvaluation, ScheduleItem, Classroom, AppState, UserAccount };
+
+// Storage Keys
+const STORAGE_KEY = 'gestuni_state_v2';
+
 // Global Toast State
 export const toastState = reactive({
   visible: false,
@@ -21,7 +28,7 @@ export const toastState = reactive({
   type: 'success' as 'success' | 'error'
 });
 
-export function showToast(message: string, type: 'success' | 'error' = 'success') {
+export function showToast(message: string, type: 'success' | 'error' = 'success'): void {
   toastState.message = message;
   toastState.type = type;
   toastState.visible = true;
@@ -29,21 +36,6 @@ export function showToast(message: string, type: 'success' | 'error' = 'success'
     toastState.visible = false;
   }, 4500); // Hide after 4.5s
 }
-
-// Re-export type definitions so views can still import them if needed
-export type { Subject, Task, GradeEvaluation, ScheduleItem, Classroom, AppState, UserAccount } from '../types/models';
-
-// Helper to check if subject has all prerequisites approved
-export function isPrerequisitesApproved(subject: Subject, allSubjects: Subject[]): boolean {
-  if (!subject.prerequisites || subject.prerequisites.length === 0) return true;
-  return subject.prerequisites.every(prereqCode => {
-    const prereq = allSubjects.find(s => s.code === prereqCode);
-    return prereq?.status === 'Approved';
-  });
-}
-
-// Storage Keys
-const STORAGE_KEY = 'gestuni_state_v2';
 
 // Reactive Store State
 export const store = reactive<AppState>({
@@ -61,75 +53,65 @@ export const store = reactive<AppState>({
   classrooms: []
 });
 
-// Load state from localStorage or load default data
-export function loadState() {
-  const stored = localStorage.getItem(STORAGE_KEY);
-  if (stored) {
-    try {
-      const data = JSON.parse(stored);
-      store.session = data.session || store.session;
-      store.subjects = data.subjects || [];
-      store.tasks = data.tasks || [];
-      store.grades = data.grades || [];
-      store.schedule = data.schedule || [];
-      store.classrooms = data.classrooms || [];
-      
-      // Si el usuario ya estaba logueado, sincroniza los datos más recientes de MySQL en segundo plano
-      if (store.session.isLoggedIn && store.session.studentRun) {
-        loadDataFromServer(store.session.studentRun);
-      }
-      
-      // Sync grade averages just in case
-      updateAllSubjectRunningAverages();
-      return;
-    } catch (e) {
-      console.error('Error loading stored state:', e);
-    }
-  }
-  
-  // Set clean defaults
-  store.subjects = [];
-  store.grades = [];
-  store.tasks = [];
-  store.schedule = [];
-  store.classrooms = [];
-  
-  updateAllSubjectRunningAverages();
-  saveState();
+// Helper to check if subject has all prerequisites approved
+export function isPrerequisitesApproved(subject: Subject, allSubjects: Subject[]): boolean {
+  if (!subject.prerequisites || subject.prerequisites.length === 0) return true;
+  return subject.prerequisites.every(prereqCode => {
+    const prereq = allSubjects.find(s => s.code === prereqCode);
+    return prereq?.status === 'Approved';
+  });
 }
 
-// Descargar datos académicos del alumno desde el servidor MySQL
-export async function loadDataFromServer(run: string) {
-  try {
-    const data = await apiLoadUserData(run);
-    if (data.success) {
-      store.subjects = data.subjects || [];
-      store.tasks = data.tasks || [];
-      store.grades = data.grades || [];
-      store.schedule = data.schedule || [];
-      
-      updateAllSubjectRunningAverages();
-      
-      // Guardar respaldo local
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({
-        session: store.session,
-        subjects: store.subjects,
-        tasks: store.tasks,
-        grades: store.grades,
-        schedule: store.schedule,
-        classrooms: store.classrooms
-      }));
-      console.log('✅ Datos académicos cargados desde MySQL con éxito.');
-      return true;
-    }
-  } catch (error) {
-    console.error('❌ Error al cargar datos desde el servidor MySQL:', error);
+function checkPrerequisitesStatus(): void {
+  // Simple check: if a subject's prerequisites are no longer approved, and it is Cursando/Approved, warn or change its status if required.
+  // We won't forcefully reset the user's status to prevent data loss, but we can update it logic-wise or mark it in UI.
+  // However, we should verify that we don't allow approving a subject if prerequisites are not approved.
+}
+
+// Grades Calculations
+export function calculateSubjectAverage(subjectId: string): number {
+  const subjectGrades = store.grades.filter(g => g.subjectId === subjectId);
+  if (subjectGrades.length === 0) return 0;
+  
+  let totalGradeWeight = 0;
+  let totalWeight = 0;
+  
+  subjectGrades.forEach(g => {
+    totalGradeWeight += g.grade * (g.weight / 100);
+    totalWeight += g.weight;
+  });
+  
+  if (totalWeight === 0) return 0;
+  
+  // Proportional average of graded items
+  return totalGradeWeight / (totalWeight / 100);
+}
+
+export function updateSubjectRunningAverage(subjectId: string): void {
+  const subject = store.subjects.find(s => s.id === subjectId);
+  if (!subject) return;
+  
+  if (subject.status === 'Approved' && subject.grade !== null) {
+    // Keep the actual final grade
+    return;
   }
-  return false;
+  
+  const avg = calculateSubjectAverage(subjectId);
+  if (avg > 0) {
+    subject.grade = Number.parseFloat(avg.toFixed(2));
+  } else {
+    subject.grade = null;
+  }
+}
+
+export function updateAllSubjectRunningAverages(): void {
+  store.subjects.forEach(s => {
+    updateSubjectRunningAverage(s.id);
+  });
 }
 
 // Guardar estado en localStorage y sincronizar en MySQL si está logueado
-export async function saveState() {
+export async function saveState(): Promise<void> {
   localStorage.setItem(STORAGE_KEY, JSON.stringify({
     session: store.session,
     subjects: store.subjects,
@@ -152,7 +134,7 @@ export async function saveState() {
       if (data.success) {
         console.log('🔄 Sincronización exitosa con MySQL.');
         // Si el backend envía un mensaje de notificación de correo, lo mostramos
-        if (data.message?.includes('correo electrónico')) {
+        if (data.message && data.message.includes('correo electrónico')) {
           showToast(data.message, 'success');
         }
       } else {
@@ -160,33 +142,100 @@ export async function saveState() {
         // Mostrar error de sincronización o envío de correo fallido
         showToast(data.message || 'Error al guardar los cambios en el servidor.', 'error');
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error('❌ Error al conectar con servidor para sincronizar:', error);
     }
   }
+}
+
+// Descargar datos académicos del alumno desde el servidor MySQL
+export async function loadDataFromServer(run: string): Promise<boolean> {
+  try {
+    const data = await apiLoadUserData(run);
+    if (data.success) {
+      store.subjects = data.subjects || [];
+      store.tasks = data.tasks || [];
+      store.grades = data.grades || [];
+      store.schedule = data.schedule || [];
+      
+      updateAllSubjectRunningAverages();
+      
+      // Guardar respaldo local
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        session: store.session,
+        subjects: store.subjects,
+        tasks: store.tasks,
+        grades: store.grades,
+        schedule: store.schedule,
+        classrooms: store.classrooms
+      }));
+      console.log('✅ Datos académicos cargados desde MySQL con éxito.');
+      return true;
+    }
+  } catch (error: any) {
+    console.error('❌ Error al cargar datos desde el servidor MySQL:', error);
+  }
+  return false;
+}
+
+// Load state from localStorage or load default data
+export function loadState(): void {
+  const stored = localStorage.getItem(STORAGE_KEY);
+  if (stored) {
+    try {
+      const data = JSON.parse(stored);
+      store.session = data.session || store.session;
+      store.subjects = data.subjects || [];
+      store.tasks = data.tasks || [];
+      store.grades = data.grades || [];
+      store.schedule = data.schedule || [];
+      store.classrooms = data.classrooms || [];
+      
+      // Si el usuario ya estaba logueado, sincroniza los datos más recientes de MySQL en segundo plano
+      if (store.session.isLoggedIn && store.session.studentRun) {
+        loadDataFromServer(store.session.studentRun).catch(e => console.error(e));
+      }
+      
+      // Sync grade averages just in case
+      updateAllSubjectRunningAverages();
+      return;
+    } catch (e: any) {
+      console.error('Error loading stored state:', e);
+    }
+  }
+  
+  // Set clean defaults
+  store.subjects = [];
+  store.grades = [];
+  store.tasks = [];
+  store.schedule = [];
+  store.classrooms = [];
+  
+  updateAllSubjectRunningAverages();
+  saveState().catch(e => console.error(e));
 }
 
 // Watch changes to save state automatically
 watch(
   () => [store.session, store.subjects, store.tasks, store.grades, store.schedule, store.classrooms],
   () => {
-    saveState();
+    saveState().catch(e => console.error(e));
   },
   { deep: true }
 );
 
 // Account Actions
-export async function registerUser(user: UserAccount) {
+export async function registerUser(user: UserAccount): Promise<any> {
   try {
     const data = await apiRegisterUser(user);
     return data;
-  } catch (error) {
+  } catch (error: any) {
     console.error('Error en registerUser:', error);
     return { success: false, message: 'No se pudo conectar con el servidor backend. Asegúrate de que esté corriendo.' };
   }
 }
 
-export async function login(run: string, passwordEntered: string) {
+export async function login(run: string, passwordEntered: string): Promise<any> {
   try {
     const data = await apiLogin({ run, password: passwordEntered });
     if (data.success && data.user) {
@@ -199,18 +248,18 @@ export async function login(run: string, passwordEntered: string) {
       // Cargar datos de MySQL antes de completar login
       await loadDataFromServer(data.user.run);
       
-      saveState();
+      saveState().catch(e => console.error(e));
       return { success: true };
     } else {
       return { success: false, message: data.message || 'Error al iniciar sesión.' };
     }
-  } catch (error) {
+  } catch (error: any) {
     console.error('Error en login:', error);
     return { success: false, message: 'No se pudo conectar con el servidor backend. Asegúrate de que esté corriendo.' };
   }
 }
 
-export function logout() {
+export function logout(): void {
   store.session.isLoggedIn = false;
   store.session.studentName = '';
   store.session.studentRun = '';
@@ -223,53 +272,11 @@ export function logout() {
   store.grades = [];
   store.schedule = [];
   
-  saveState();
-}
-
-// Grades Calculations
-export function calculateSubjectAverage(subjectId: string): number {
-  const subjectGrades = store.grades.filter(g => g.subjectId === subjectId);
-  if (subjectGrades.length === 0) return 0;
-  
-  let totalGradeWeight = 0;
-  let totalWeight = 0;
-  
-  subjectGrades.forEach(g => {
-    totalGradeWeight += g.grade * (g.weight / 100);
-    totalWeight += g.weight;
-  });
-  
-  if (totalWeight === 0) return 0;
-  
-  // Proportional average of graded items
-  return totalGradeWeight / (totalWeight / 100);
-}
-
-export function updateSubjectRunningAverage(subjectId: string) {
-  const subject = store.subjects.find(s => s.id === subjectId);
-  if (!subject) return;
-  
-  if (subject.status === 'Approved' && subject.grade !== null) {
-    // Keep the actual final grade
-    return;
-  }
-  
-  const avg = calculateSubjectAverage(subjectId);
-  if (avg > 0) {
-    subject.grade = Number.parseFloat(avg.toFixed(2));
-  } else {
-    subject.grade = null;
-  }
-}
-
-export function updateAllSubjectRunningAverages() {
-  store.subjects.forEach(s => {
-    updateSubjectRunningAverage(s.id);
-  });
+  saveState().catch(e => console.error(e));
 }
 
 // Subject CRUD
-export function addSubject(subject: Omit<Subject, 'id' | 'grade'> & { grade?: number | null }) {
+export function addSubject(subject: Omit<Subject, 'id' | 'grade'> & { grade?: number | null }): void {
   const id = Date.now().toString();
   const newSubject: Subject = {
     ...subject,
@@ -278,10 +285,10 @@ export function addSubject(subject: Omit<Subject, 'id' | 'grade'> & { grade?: nu
   };
   store.subjects.push(newSubject);
   updateSubjectRunningAverage(id);
-  saveState();
+  saveState().catch(e => console.error(e));
 }
 
-export function updateSubject(id: string, updated: Partial<Subject>) {
+export function updateSubject(id: string, updated: Partial<Subject>): void {
   const index = store.subjects.findIndex(s => s.id === id);
   if (index !== -1) {
     store.subjects[index] = { ...store.subjects[index], ...updated } as Subject;
@@ -298,11 +305,11 @@ export function updateSubject(id: string, updated: Partial<Subject>) {
     
     // Check prerequisites constraint cascade: if a prerequisite was unapproved, dependent subjects in current or approved state might need check
     checkPrerequisitesStatus();
-    saveState();
+    saveState().catch(e => console.error(e));
   }
 }
 
-export function deleteSubject(id: string) {
+export function deleteSubject(id: string): void {
   const codeToDelete = store.subjects.find(s => s.id === id)?.code;
   
   // Remove grades
@@ -322,71 +329,65 @@ export function deleteSubject(id: string) {
   }
   
   checkPrerequisitesStatus();
-  saveState();
-}
-
-function checkPrerequisitesStatus() {
-  // Simple check: if a subject's prerequisites are no longer approved, and it is Cursando/Approved, warn or change its status if required.
-  // We won't forcefully reset the user's status to prevent data loss, but we can update it logic-wise or mark it in UI.
-  // However, we should verify that we don't allow approving a subject if prerequisites are not approved.
+  saveState().catch(e => console.error(e));
 }
 
 // Grades CRUD
-export function addGrade(grade: Omit<GradeEvaluation, 'id'>) {
+export function addGrade(grade: Omit<GradeEvaluation, 'id'>): void {
   const id = Date.now().toString();
   store.grades.push({ ...grade, id });
   updateSubjectRunningAverage(grade.subjectId);
-  saveState();
+  saveState().catch(e => console.error(e));
 }
 
-export function deleteGrade(id: string) {
+export function deleteGrade(id: string): void {
   const grade = store.grades.find(g => g.id === id);
   if (grade) {
     store.grades = store.grades.filter(g => g.id !== id);
     updateSubjectRunningAverage(grade.subjectId);
-    saveState();
+    saveState().catch(e => console.error(e));
   }
 }
 
-export function updateGrade(id: string, updated: Partial<GradeEvaluation>) {
+export function updateGrade(id: string, updated: Partial<GradeEvaluation>): void {
   const index = store.grades.findIndex(g => g.id === id);
   if (index !== -1) {
     store.grades[index] = { ...store.grades[index], ...updated } as GradeEvaluation;
     updateSubjectRunningAverage(store.grades[index].subjectId);
-    saveState();
+    saveState().catch(e => console.error(e));
   }
 }
 
 // Tasks CRUD
-export function addTask(task: Omit<Task, 'id'>) {
+export function addTask(task: Omit<Task, 'id'>): void {
   const id = Date.now().toString();
   store.tasks.push({ ...task, id });
-  saveState();
+  saveState().catch(e => console.error(e));
 }
 
-export function updateTask(id: string, updated: Partial<Task>) {
+export function updateTask(id: string, updated: Partial<Task>): void {
   const index = store.tasks.findIndex(t => t.id === id);
   if (index !== -1) {
     store.tasks[index] = { ...store.tasks[index], ...updated } as Task;
-    saveState();
+    saveState().catch(e => console.error(e));
   }
 }
 
-export function deleteTask(id: string) {
+export function deleteTask(id: string): void {
   store.tasks = store.tasks.filter(t => t.id !== id);
-  saveState();
+  saveState().catch(e => console.error(e));
 }
 
 // Schedule CRUD
-export function addScheduleItem(item: Omit<ScheduleItem, 'id'>) {
+export function addScheduleItem(item: Omit<ScheduleItem, 'id'>): void {
   const id = Date.now().toString();
   store.schedule.push({ ...item, id });
-  saveState();
+  saveState().catch(e => console.error(e));
 }
 
-export function deleteScheduleItem(id: string) {
+export function deleteScheduleItem(id: string): void {
   store.schedule = store.schedule.filter(s => s.id !== id);
-  saveState();
+  saveState().catch(e => console.error(e));
 }
 
 // Career stats selectors
