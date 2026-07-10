@@ -371,7 +371,7 @@ const averageGrade = computed(() => {
 }
 
 .search-section p {
-  color: #64748b;
+  color: #475569;
   margin-bottom: 1.5rem;
   font-size: 0.95rem;
 }
@@ -433,7 +433,7 @@ const averageGrade = computed(() => {
 
 .error-msg {
   margin-top: 1rem;
-  color: #ef4444;
+  color: #b91c1c;
   font-size: 0.9rem;
   background: #fef2f2;
   padding: 0.5rem;
@@ -480,7 +480,7 @@ const averageGrade = computed(() => {
 
 .info-item .label {
   font-size: 0.8rem;
-  color: #64748b;
+  color: #475569;
   text-transform: uppercase;
   letter-spacing: 0.05em;
   font-weight: 600;
@@ -518,7 +518,7 @@ const averageGrade = computed(() => {
 
 .kpi-label {
   font-size: 0.8rem;
-  color: #64748b;
+  color: #475569;
   font-weight: 600;
   text-transform: uppercase;
   margin-bottom: 0.5rem;
@@ -541,7 +541,7 @@ const averageGrade = computed(() => {
 .no-data {
   text-align: center;
   padding: 3rem 0;
-  color: #64748b;
+  color: #475569;
 }
 
 .spinner {

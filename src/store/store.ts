@@ -55,7 +55,7 @@ export const store = reactive<AppState>({
 
 // Helper to check if subject has all prerequisites approved
 export function isPrerequisitesApproved(subject: Subject, allSubjects: Subject[]): boolean {
-  if (!subject.prerequisites || subject.prerequisites.length === 0) return true;
+  if (!subject.prerequisites?.length) return true;
   return subject.prerequisites.every(prereqCode => {
     const prereq = allSubjects.find(s => s.code === prereqCode);
     return prereq?.status === 'Approved';
@@ -134,7 +134,7 @@ export async function saveState(): Promise<void> {
       if (data.success) {
         console.log('🔄 Sincronización exitosa con MySQL.');
         // Si el backend envía un mensaje de notificación de correo, lo mostramos
-        if (data.message && data.message.includes('correo electrónico')) {
+        if (data.message?.includes('correo electrónico')) {
           showToast(data.message, 'success');
         }
       } else {

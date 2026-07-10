@@ -153,7 +153,7 @@ const handleAdminLogin = async () => {
   height: 64px;
   border-radius: 16px;
   background-color: rgba(220, 38, 38, 0.2);
-  color: #fca5a5;
+  color: #ffffff;
   margin-bottom: 1rem;
   border: 1px solid rgba(220, 38, 38, 0.4);
 }
@@ -171,7 +171,7 @@ h1 {
 }
 
 p {
-  color: #94a3b8;
+  color: #cbd5e1;
   font-size: 0.9rem;
 }
 
@@ -205,7 +205,7 @@ label {
   left: 1rem;
   width: 18px;
   height: 18px;
-  color: #64748b;
+  color: #94a3b8;
 }
 
 input {
@@ -249,7 +249,7 @@ input:focus {
 }
 
 .error-alert {
-  color: #fee2e2;
+  color: #ffffff;
   background-color: rgba(220, 38, 38, 0.3);
   border: 1px solid rgba(220, 38, 38, 0.4);
   padding: 0.75rem;
