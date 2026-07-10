@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router';
 import { store } from '../store/store';
+import { adminStore } from '../store/adminStore';
 
 // Lazy loading views
 const Dashboard = () => import('../views/Dashboard.vue');
@@ -9,8 +10,26 @@ const Login = () => import('../views/Login.vue');
 const MallaCurricular = () => import('../views/MallaCurricular.vue');
 const Horario = () => import('../views/Horario.vue');
 const Settings = () => import('../views/Settings.vue');
+const AdminLogin = () => import('../views/AdminLogin.vue');
+const AdminSearch = () => import('../views/AdminSearch.vue');
 
 const routes = [
+  {
+    path: '/admin',
+    redirect: '/admin/login'
+  },
+  {
+    path: '/admin/login',
+    name: 'AdminLogin',
+    component: AdminLogin,
+    meta: { requiresAuth: false, isAdminRoute: true }
+  },
+  {
+    path: '/admin/search',
+    name: 'AdminSearch',
+    component: AdminSearch,
+    meta: { requiresAdminAuth: true, isAdminRoute: true }
+  },
   {
     path: '/login',
     name: 'Login',
@@ -68,8 +87,13 @@ const router = createRouter({
 // Navigation Guard
 router.beforeEach((to, _from, next) => {
   const isLoggedIn = store.session.isLoggedIn;
+  const isAdminLoggedIn = adminStore.session.isLoggedIn;
   
-  if (to.meta.requiresAuth && !isLoggedIn) {
+  if (to.meta.requiresAdminAuth && !isAdminLoggedIn) {
+    next({ name: 'AdminLogin' });
+  } else if (to.name === 'AdminLogin' && isAdminLoggedIn) {
+    next({ name: 'AdminSearch' });
+  } else if (to.meta.requiresAuth && !isLoggedIn) {
     next({ name: 'Login' });
   } else if (to.name === 'Login' && isLoggedIn) {
     next({ name: 'Dashboard' });

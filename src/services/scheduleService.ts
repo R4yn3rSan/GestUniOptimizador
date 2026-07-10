@@ -1,4 +1,5 @@
-const API_URL = 'http://192.168.50.22:5002/api/schedule';
+const isLocal = globalThis.window !== undefined && (globalThis.window.location.hostname === 'localhost' || globalThis.window.location.hostname === '127.0.0.1');
+const API_URL = isLocal ? 'http://localhost:3000/api/schedule' : 'http://192.168.50.22:5002/api/schedule';
 
 export const scheduleService = {
   async getAvailableSections() {
