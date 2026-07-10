@@ -1,7 +1,7 @@
 import type { RegisterRequestDto, RegisterResponseDto, LoginRequestDto, LoginResponseDto } from '../dto/auth.dto';
 import type { UserDataResponseDto, SyncRequestDto, SyncResponseDto } from '../dto/academic.dto';
 
-const isLocal = globalThis.window !== undefined && (globalThis.window.location.hostname === 'localhost' || globalThis.window.location.hostname === '127.0.0.1');
+const isLocal = globalThis.window?.location.hostname === 'localhost' || globalThis.window?.location.hostname === '127.0.0.1';
 const baseURL = isLocal ? 'http://localhost:3000/api' : 'http://192.168.50.22:5002/api';
 
 /**
@@ -17,7 +17,7 @@ export function getAuthHeaders(contentType?: string): Record<string, string> {
     const stored = localStorage.getItem('gestuni_state_v2');
     if (stored) {
       const data = JSON.parse(stored);
-      if (data.session && data.session.token) {
+      if (data.session?.token) {
         headers['Authorization'] = `Bearer ${data.session.token}`;
       }
     }
