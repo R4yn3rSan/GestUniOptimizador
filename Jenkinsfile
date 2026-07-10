@@ -66,8 +66,8 @@ pipeline {
                         npm run build
                         
                         echo '4. Desplegando los archivos estáticos en el servidor web...'
-                        rm -rf /var/www/html/gestuni/*
-                        cp -r dist/* /var/www/html/gestuni/
+                        sudo rm -rf /var/www/html/gestuni/*
+                        sudo cp -r dist/* /var/www/html/gestuni/
                         "
                     '''
                 }
