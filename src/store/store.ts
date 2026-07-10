@@ -14,6 +14,22 @@ import {
   apiSyncUserData
 } from '../services/apiService';
 
+// Global Toast State
+export const toastState = reactive({
+  visible: false,
+  message: '',
+  type: 'success' as 'success' | 'error'
+});
+
+export function showToast(message: string, type: 'success' | 'error' = 'success') {
+  toastState.message = message;
+  toastState.type = type;
+  toastState.visible = true;
+  setTimeout(() => {
+    toastState.visible = false;
+  }, 4500); // Hide after 4.5s
+}
+
 // Re-export type definitions so views can still import them if needed
 export type { Subject, Task, GradeEvaluation, ScheduleItem, Classroom, AppState, UserAccount } from '../types/models';
 
@@ -133,10 +149,17 @@ export async function saveState() {
         grades: store.grades,
         schedule: store.schedule
       });
+      
       if (data.success) {
         console.log('🔄 Sincronización exitosa con MySQL.');
+        // Si el backend envía un mensaje de notificación de correo, lo mostramos
+        if (data.message && data.message.includes('correo electrónico')) {
+          showToast(data.message, 'success');
+        }
       } else {
         console.error('❌ Error en sincronización MySQL:', data.message);
+        // Mostrar error de sincronización o envío de correo fallido
+        showToast(data.message || 'Error al guardar los cambios en el servidor.', 'error');
       }
     } catch (error) {
       console.error('❌ Error al conectar con servidor para sincronizar:', error);
