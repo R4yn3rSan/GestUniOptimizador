@@ -1,4 +1,5 @@
 <script setup lang="ts">
+// Dummy comment to force PR update for Gitea
 import { ref, computed } from 'vue';
 import { useRouter } from 'vue-router';
 import { adminStore } from '../store/adminStore';
