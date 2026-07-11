@@ -62,6 +62,7 @@ export interface UserSession {
   studentRun: string;
   career: string;
   avatarSeed: string;
+  token?: string;
 }
 
 export interface AppState {

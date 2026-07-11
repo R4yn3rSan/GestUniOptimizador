@@ -2,7 +2,7 @@
 // Tarjeta de Asignatura (Malla)
 // Representa una asignatura individual en la malla con su código, créditos, pre-requisitos y estado de avance.
 
-import { Pencil, Trash2 } from 'lucide-vue-next';
+import { Pencil, Trash2 } from '@lucide/vue';
 
 const props = withDefaults(defineProps<{
     course: any;

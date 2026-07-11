@@ -13,7 +13,9 @@ import {
   X,
   GraduationCap,
   Clock,
-  Settings
+  Settings,
+  CheckCircle,
+  AlertTriangle
 } from '@lucide/vue';
 
 const router = useRouter();

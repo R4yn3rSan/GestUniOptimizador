@@ -17,7 +17,8 @@ import {
   Calendar, 
   CheckCircle2, 
   ArrowRight,
-  AlertCircle
+  AlertCircle,
+  Calculator
 } from '@lucide/vue';
 
 const router = useRouter();

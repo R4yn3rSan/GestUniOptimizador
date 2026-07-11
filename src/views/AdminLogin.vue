@@ -2,7 +2,7 @@
 import { ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { adminStore } from '../store/adminStore';
-import { LogIn, Lock, ShieldAlert } from 'lucide-vue-next';
+import { LogIn, Lock, ShieldAlert } from '@lucide/vue';
 
 const router = useRouter();
 
@@ -152,10 +152,10 @@ const handleAdminLogin = async () => {
   width: 64px;
   height: 64px;
   border-radius: 16px;
-  background-color: rgba(239, 68, 68, 0.2);
-  color: #ef4444;
+  background-color: rgba(220, 38, 38, 0.2);
+  color: #ffffff;
   margin-bottom: 1rem;
-  border: 1px solid rgba(239, 68, 68, 0.4);
+  border: 1px solid rgba(220, 38, 38, 0.4);
 }
 
 .logo-icon {
@@ -171,7 +171,7 @@ h1 {
 }
 
 p {
-  color: #94a3b8;
+  color: #cbd5e1;
   font-size: 0.9rem;
 }
 
@@ -205,7 +205,7 @@ label {
   left: 1rem;
   width: 18px;
   height: 18px;
-  color: #64748b;
+  color: #94a3b8;
 }
 
 input {
@@ -224,7 +224,7 @@ input:focus {
 }
 
 .admin-btn {
-  background-color: #ef4444;
+  background-color: #dc2626;
   color: white;
   border: none;
   padding: 0.75rem;
@@ -240,7 +240,7 @@ input:focus {
 }
 
 .admin-btn:hover {
-  background-color: #dc2626;
+  background-color: #b91c1c;
 }
 
 .admin-btn:disabled {
@@ -249,9 +249,9 @@ input:focus {
 }
 
 .error-alert {
-  color: #fca5a5;
-  background-color: rgba(239, 68, 68, 0.1);
-  border: 1px solid rgba(239, 68, 68, 0.2);
+  color: #ffffff;
+  background-color: rgba(220, 38, 38, 0.3);
+  border: 1px solid rgba(220, 38, 38, 0.4);
   padding: 0.75rem;
   border-radius: 8px;
   font-size: 0.85rem;

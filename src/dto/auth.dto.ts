@@ -18,6 +18,7 @@ export interface LoginRequestDto {
 export interface LoginResponseDto {
   success: boolean;
   message: string;
+  token?: string;
   user?: {
     name: string;
     run: string;

@@ -2,10 +2,11 @@
 import { ref, computed } from 'vue';
 import { useRouter } from 'vue-router';
 import { adminStore } from '../store/adminStore';
-import { Search, LogOut, User, GraduationCap, BarChart2, ShieldAlert, FileText, Download } from 'lucide-vue-next';
+import { Search, LogOut, User, BarChart2, ShieldAlert, FileText, Download } from '@lucide/vue';
 import { Bar } from 'vue-chartjs';
 import * as XLSX from 'xlsx';
 import { Chart as ChartJS, Title, Tooltip, Legend, BarElement, CategoryScale, LinearScale } from 'chart.js';
+import { baseURL } from '../services/apiService';
 
 ChartJS.register(Title, Tooltip, Legend, BarElement, CategoryScale, LinearScale);
 
@@ -58,7 +59,7 @@ const handleSearch = async () => {
   
   isLoading.value = true;
   try {
-    const response = await fetch(`http://localhost:3000/api/admin/users/${formattedRut}/grades-history`, {
+    const response = await fetch(`${baseURL}/admin/users/${formattedRut}/grades-history`, {
       headers: {
         'Authorization': adminStore.session.token
       }
@@ -73,6 +74,7 @@ const handleSearch = async () => {
       errorMsg.value = result.message || 'Usuario no encontrado.';
     }
   } catch (error) {
+    console.error('Error fetching grades history:', error);
     errorMsg.value = 'Error de conexión con el servidor.';
   } finally {
     isLoading.value = false;
@@ -92,11 +94,15 @@ const exportToExcel = () => {
   ];
   
   gradesHistory.value.forEach(subject => {
+    let statusText = 'Cursando';
+    if (subject.status === 'Approved') statusText = 'Aprobado';
+    else if (subject.status === 'Failed') statusText = 'Reprobado';
+
     wsData.push([
       subject.name,
       subject.semester || '-',
       subject.grade || '-',
-      subject.status === 'Approved' ? 'Aprobado' : subject.status === 'Failed' ? 'Reprobado' : 'Cursando'
+      statusText
     ]);
   });
   
@@ -108,7 +114,7 @@ const exportToExcel = () => {
 };
 
 const exportToPDF = () => {
-  window.print();
+  globalThis.print();
 };
 
 const chartData = computed(() => {
@@ -118,7 +124,7 @@ const chartData = computed(() => {
   const data = gradesHistory.value.map(s => s.grade || 0);
   const backgroundColors = gradesHistory.value.map(s => {
     if (!s.grade) return '#cbd5e1'; // Sin nota
-    if (s.grade >= 4.0) return '#10b981'; // Aprobado
+    if (s.grade >= 4) return '#10b981'; // Aprobado
     return '#ef4444'; // Reprobado
   });
   
@@ -151,7 +157,7 @@ const chartOptions = {
 
 // Indicadores KPI (Dashboard)
 const totalSubjects = computed(() => gradesHistory.value.length);
-const approvedSubjects = computed(() => gradesHistory.value.filter(s => s.grade >= 4.0).length);
+const approvedSubjects = computed(() => gradesHistory.value.filter(s => s.grade >= 4).length);
 const averageGrade = computed(() => {
   const grades = gradesHistory.value.filter(s => s.grade !== null && s.grade !== undefined);
   if (!grades.length) return '0.0';
@@ -171,7 +177,7 @@ const averageGrade = computed(() => {
         <div class="user-actions">
           <span class="admin-id">ID: {{ adminStore.session.rut }}</span>
           <button @click="handleLogout" class="btn-logout">
-            <LogOut size="18" /> Salir
+            <LogOut :size="18" /> Salir
           </button>
         </div>
       </div>
@@ -205,10 +211,10 @@ const averageGrade = computed(() => {
 
       <div v-if="studentData" class="export-actions animate-fade-in">
         <button @click="exportToPDF" class="btn-export pdf">
-          <FileText size="18" /> Exportar a PDF
+          <FileText :size="18" /> Exportar a PDF
         </button>
         <button @click="exportToExcel" class="btn-export excel">
-          <Download size="18" /> Exportar a Excel
+          <Download :size="18" /> Exportar a Excel
         </button>
       </div>
 
@@ -366,7 +372,7 @@ const averageGrade = computed(() => {
 }
 
 .search-section p {
-  color: #64748b;
+  color: #475569;
   margin-bottom: 1.5rem;
   font-size: 0.95rem;
 }
@@ -407,7 +413,7 @@ const averageGrade = computed(() => {
 }
 
 .btn-search {
-  background-color: #3b82f6;
+  background-color: #2563eb;
   color: white;
   border: none;
   padding: 0 1.5rem;
@@ -418,7 +424,7 @@ const averageGrade = computed(() => {
 }
 
 .btn-search:hover:not(:disabled) {
-  background-color: #2563eb;
+  background-color: #1d4ed8;
 }
 
 .btn-search:disabled {
@@ -428,7 +434,7 @@ const averageGrade = computed(() => {
 
 .error-msg {
   margin-top: 1rem;
-  color: #ef4444;
+  color: #b91c1c;
   font-size: 0.9rem;
   background: #fef2f2;
   padding: 0.5rem;
@@ -475,7 +481,7 @@ const averageGrade = computed(() => {
 
 .info-item .label {
   font-size: 0.8rem;
-  color: #64748b;
+  color: #475569;
   text-transform: uppercase;
   letter-spacing: 0.05em;
   font-weight: 600;
@@ -513,7 +519,7 @@ const averageGrade = computed(() => {
 
 .kpi-label {
   font-size: 0.8rem;
-  color: #64748b;
+  color: #475569;
   font-weight: 600;
   text-transform: uppercase;
   margin-bottom: 0.5rem;
@@ -536,7 +542,7 @@ const averageGrade = computed(() => {
 .no-data {
   text-align: center;
   padding: 3rem 0;
-  color: #64748b;
+  color: #475569;
 }
 
 .spinner {
@@ -581,18 +587,18 @@ const averageGrade = computed(() => {
 }
 
 .btn-export.pdf {
-  background-color: #ef4444;
+  background-color: #dc2626;
 }
 .btn-export.pdf:hover {
-  background-color: #dc2626;
+  background-color: #b91c1c;
   transform: translateY(-2px);
 }
 
 .btn-export.excel {
-  background-color: #10b981;
+  background-color: #059669;
 }
 .btn-export.excel:hover {
-  background-color: #059669;
+  background-color: #047857;
   transform: translateY(-2px);
 }
 
