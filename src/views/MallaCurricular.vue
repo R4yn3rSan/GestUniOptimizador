@@ -6,7 +6,7 @@ import { ref, onMounted, computed } from 'vue';
 import { mallaService } from '../services/mallaService';
 import CourseCard from '../components/malla/CourseCard.vue';
 import { store } from '../store/store';
-import { FolderPlus, Settings, Plus, X } from 'lucide-vue-next';
+import { FolderPlus, Settings, Plus, X } from '@lucide/vue';
 
 const careers = ref<any[]>([]);
 const selectedCareer = ref('');

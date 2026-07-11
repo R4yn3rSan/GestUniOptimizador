@@ -2,7 +2,7 @@
 import { ref, computed } from 'vue';
 import { useRouter } from 'vue-router';
 import { adminStore } from '../store/adminStore';
-import { Search, LogOut, User, BarChart2, ShieldAlert, FileText, Download } from 'lucide-vue-next';
+import { Search, LogOut, User, BarChart2, ShieldAlert, FileText, Download } from '@lucide/vue';
 import { Bar } from 'vue-chartjs';
 import * as XLSX from 'xlsx';
 import { Chart as ChartJS, Title, Tooltip, Legend, BarElement, CategoryScale, LinearScale } from 'chart.js';

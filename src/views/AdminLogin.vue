@@ -2,7 +2,7 @@
 import { ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { adminStore } from '../store/adminStore';
-import { LogIn, Lock, ShieldAlert } from 'lucide-vue-next';
+import { LogIn, Lock, ShieldAlert } from '@lucide/vue';
 
 const router = useRouter();
 
