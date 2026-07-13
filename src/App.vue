@@ -15,7 +15,8 @@ import {
   Clock,
   Settings,
   CheckCircle,
-  AlertTriangle
+  AlertTriangle,
+  Target
 } from '@lucide/vue';
 
 const router = useRouter();
@@ -107,6 +108,11 @@ onMounted(() => {
           <router-link :to="{ name: 'Tareas' }" class="nav-item" active-class="active" @click="isMobileMenuOpen = false">
             <Calendar class="nav-icon" />
             <span class="nav-label" v-if="!isSidebarCollapsed">Calendario de Eventos</span>
+          </router-link>
+
+          <router-link :to="{ name: 'Optimizer' }" class="nav-item" active-class="active" @click="isMobileMenuOpen = false">
+            <Target class="nav-icon" />
+            <span class="nav-label" v-if="!isSidebarCollapsed">Optimizador</span>
           </router-link>
 
           <router-link :to="{ name: 'Settings' }" class="nav-item" active-class="active" @click="isMobileMenuOpen = false">

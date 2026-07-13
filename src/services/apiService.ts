@@ -1,6 +1,8 @@
 import type { RegisterRequestDto, RegisterResponseDto, LoginRequestDto, LoginResponseDto } from '../dto/auth.dto';
 import type { UserDataResponseDto, SyncRequestDto, SyncResponseDto } from '../dto/academic.dto';
 
+import { supabase } from './supabaseClient';
+
 const isLocal = globalThis.window?.location.hostname === 'localhost' || globalThis.window?.location.hostname === '127.0.0.1';
 export const baseURL = isLocal ? 'http://localhost:3000/api' : 'http://192.168.50.22:5002/api';
 
@@ -32,28 +34,44 @@ export function getAuthHeaders(contentType?: string): Record<string, string> {
  * Registra una nueva cuenta de usuario en el servidor.
  */
 export async function apiRegisterUser(payload: RegisterRequestDto): Promise<RegisterResponseDto> {
-  const response = await fetch(`${baseURL}/auth/register`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json'
-    },
-    body: JSON.stringify(payload)
-  });
-  return response.json();
+  try {
+    const { data, error } = await supabase.rpc('register_user', {
+      p_run: payload.run,
+      p_name: payload.name,
+      p_career: payload.career,
+      p_password: payload.password
+    });
+    
+    if (error) throw error;
+    return data as RegisterResponseDto;
+  } catch (err: any) {
+    console.error('RPC Error:', err);
+    return { success: false, message: 'Error de conexión con la base de datos.' };
+  }
 }
 
 /**
  * Inicia sesión de un usuario con su RUN y contraseña.
  */
 export async function apiLogin(payload: LoginRequestDto): Promise<LoginResponseDto> {
-  const response = await fetch(`${baseURL}/auth/login`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json'
-    },
-    body: JSON.stringify(payload)
-  });
-  return response.json();
+  try {
+    const { data, error } = await supabase.rpc('login_user', {
+      p_run: payload.run,
+      p_password: payload.password
+    });
+    
+    if (error) throw error;
+    
+    // Si es exitoso, simulamos un token para mantener la compatibilidad del frontend
+    if (data.success) {
+      data.token = 'custom_supabase_rpc_token_for_' + data.user.run;
+    }
+    
+    return data as LoginResponseDto;
+  } catch (err: any) {
+    console.error('RPC Error:', err);
+    return { success: false, message: 'Error de conexión con la base de datos.' };
+  }
 }
 
 /**

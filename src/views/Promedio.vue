@@ -1,12 +1,14 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import { ref, computed, onMounted } from 'vue';
+import { supabase } from '../services/supabaseClient';
 import { 
   store, 
   addGrade, 
   deleteGrade, 
   calculateSubjectAverage,
   addSubject,
-  deleteSubject
+  deleteSubject,
+  finishSemester
 } from '../store/store';
 import { 
   Percent, 
@@ -28,10 +30,37 @@ const newGradeWeight = ref<number | null>(null);
 const targetAverage = ref<number>(4); // Default passing grade in Chile
 
 // Subject Creation Form States
-const newSubjName = ref('');
-const newSubjCode = ref('');
-const newSubjCredits = ref<number | null>(null);
+const selectedMallaSubjectId = ref<string>('');
 const showAddSubjModal = ref(false);
+const institutionalSubjects = ref<any[]>([]);
+
+const subjectsBySemester = computed(() => {
+  const groups: Record<number, any[]> = {};
+  for (const sub of institutionalSubjects.value) {
+    if (!groups[sub.semester]) groups[sub.semester] = [];
+    groups[sub.semester].push(sub);
+  }
+  return Object.keys(groups).sort((a,b) => Number(a) - Number(b)).map(k => ({
+    semester: Number(k),
+    subjects: groups[Number(k)]
+  }));
+});
+
+onMounted(async () => {
+  try {
+    const { data, error } = await supabase
+      .from('institutional_subjects')
+      .select('*')
+      .order('semester', { ascending: true })
+      .order('name', { ascending: true });
+    
+    if (!error && data) {
+      institutionalSubjects.value = data;
+    }
+  } catch (err) {
+    console.error('Error fetching institutional subjects:', err);
+  }
+});
 
 // Get current subjects
 const currentSubjects = computed(() => {
@@ -148,7 +177,13 @@ const selectSubject = (id: string) => {
 };
 
 const handleCreateSubject = () => {
-  if (!newSubjName.value.trim() || !newSubjCode.value.trim() || !newSubjCredits.value) return;
+  if (!selectedMallaSubjectId.value) {
+    alert('Por favor selecciona una asignatura de la malla.');
+    return;
+  }
+  
+  const subj = institutionalSubjects.value.find(s => s.id === selectedMallaSubjectId.value);
+  if (!subj) return;
   
   const colors = ['#818cf8', '#38bdf8', '#2dd4bf', '#34d399', '#a78bfa', '#fb7185', '#f59e0b', '#f472b6'];
   
@@ -163,12 +198,12 @@ const handleCreateSubject = () => {
   const randomColor = colors[randomIndex];
   
   addSubject({
-    name: newSubjName.value.trim(),
-    code: newSubjCode.value.toUpperCase().trim(),
-    credits: Number(newSubjCredits.value),
+    name: subj.name,
+    code: subj.code,
+    credits: subj.credits,
     status: 'Current',
-    prerequisites: [],
-    semester: 1,
+    prerequisites: subj.prerequisites || [],
+    semester: subj.semester,
     color: randomColor
   });
   
@@ -180,9 +215,7 @@ const handleCreateSubject = () => {
   }, 100);
   
   // Clear
-  newSubjName.value = '';
-  newSubjCode.value = '';
-  newSubjCredits.value = null;
+  selectedMallaSubjectId.value = '';
   showAddSubjModal.value = false;
 };
 
@@ -195,6 +228,26 @@ const handleDeleteSubject = (id: string) => {
       selectedSubjectId.value = '';
     }
   }
+};
+
+const showFinishSemesterModal = ref(false);
+const semesterSummary = ref({ approved: 0, failed: 0 });
+
+const handleFinishSemester = () => {
+  const current = store.subjects.filter(s => s.status === 'Current');
+  let app = 0; let fail = 0;
+  current.forEach(s => {
+    if (calculateSubjectAverage(s.id) >= 4.0) app++;
+    else fail++;
+  });
+  semesterSummary.value = { approved: app, failed: fail };
+  showFinishSemesterModal.value = true;
+};
+
+const confirmFinishSemester = () => {
+  finishSemester();
+  showFinishSemesterModal.value = false;
+  selectedSubjectId.value = '';
 };
 </script>
 
@@ -213,19 +266,16 @@ const handleDeleteSubject = (id: string) => {
       <!-- Direct Add Subject Form when empty -->
       <form @submit.prevent="handleCreateSubject" class="add-subject-form-empty glass-panel">
         <h4>Agregar tu Primer Ramo</h4>
-        <div class="form-group">
-          <label for="subj-name-empty">Nombre del Ramo</label>
-          <input type="text" id="subj-name-empty" v-model="newSubjName" placeholder="Ej. Cálculo II, Estructuras de Datos" maxlength="100" required />
-        </div>
-        <div class="form-row-2">
-          <div class="form-group">
-            <label for="subj-code-empty">Código</label>
-            <input type="text" id="subj-code-empty" v-model="newSubjCode" placeholder="Ej. MAT120, INF120" maxlength="20" required />
-          </div>
-          <div class="form-group">
-            <label for="subj-credits-empty">Créditos</label>
-            <input type="number" id="subj-credits-empty" v-model="newSubjCredits" min="1" max="10" placeholder="Ej. 5" required />
-          </div>
+        <div class="form-group" style="margin-bottom: 1.5rem;">
+          <label for="subj-select-empty">Selecciona el Ramo desde tu Malla</label>
+          <select id="subj-select-empty" v-model="selectedMallaSubjectId" required class="malla-select">
+            <option value="" disabled selected>-- Elige una asignatura --</option>
+            <optgroup v-for="group in subjectsBySemester" :key="group.semester" :label="`Semestre ${group.semester}`">
+              <option v-for="sub in group.subjects" :key="sub.id" :value="sub.id">
+                {{ sub.code }} - {{ sub.name }} ({{ sub.credits }} SCT)
+              </option>
+            </optgroup>
+          </select>
         </div>
         <button type="submit" class="btn btn-primary w-100">
           <Plus class="btn-icon" /> Crear e Iniciar Ramo
@@ -258,6 +308,12 @@ const handleDeleteSubject = (id: string) => {
               <span class="selector-name">{{ sub.name }}</span>
             </div>
             <ChevronRight class="selector-arrow" />
+          </button>
+        </div>
+
+        <div class="sidebar-footer" style="padding: 1rem; border-top: 1px solid var(--border-color); margin-top: auto;">
+          <button class="btn btn-primary w-100" @click="handleFinishSemester">
+            🏆 Terminar Semestre
           </button>
         </div>
       </div>
@@ -417,24 +473,59 @@ const handleDeleteSubject = (id: string) => {
         <div class="modal-body">
           <form @submit.prevent="handleCreateSubject" class="modal-form">
             <div class="form-group">
-              <label for="subj-name">Nombre de Asignatura</label>
-              <input type="text" id="subj-name" v-model="newSubjName" placeholder="Ej. Cálculo II, Estructuras de Datos" maxlength="100" required />
-            </div>
-            <div class="form-row-2">
-              <div class="form-group">
-                <label for="subj-code">Código</label>
-                <input type="text" id="subj-code" v-model="newSubjCode" placeholder="Ej. MAT120, INF120" maxlength="20" required />
-              </div>
-              <div class="form-group">
-                <label for="subj-credits">Créditos</label>
-                <input type="number" id="subj-credits" v-model="newSubjCredits" min="1" max="10" placeholder="Ej. 5" required />
-              </div>
+              <label for="subj-select-modal">Selecciona el Ramo desde tu Malla</label>
+              <select id="subj-select-modal" v-model="selectedMallaSubjectId" required class="malla-select">
+                <option value="" disabled selected>-- Elige una asignatura --</option>
+                <optgroup v-for="group in subjectsBySemester" :key="group.semester" :label="`Semestre ${group.semester}`">
+                  <option v-for="sub in group.subjects" :key="sub.id" :value="sub.id">
+                    {{ sub.code }} - {{ sub.name }} ({{ sub.credits }} SCT)
+                  </option>
+                </optgroup>
+              </select>
             </div>
             <div class="modal-actions-row">
               <button type="button" class="btn btn-secondary" @click="showAddSubjModal = false">Cancelar</button>
               <button type="submit" class="btn btn-primary">Crear Ramo</button>
             </div>
           </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Finish Semester Modal -->
+    <div v-if="showFinishSemesterModal" class="modal-backdrop">
+      <div class="modal-content glass-panel animate-scale-in">
+        <div class="modal-header">
+          <h3>🏆 Terminar Semestre</h3>
+          <button class="btn-close" @click="showFinishSemesterModal = false"><X /></button>
+        </div>
+        <div class="modal-body text-center" style="padding: 2rem 1rem;">
+          <p style="font-size: 1.1rem; margin-bottom: 1rem; color: var(--text-primary);">
+            Estás a punto de cerrar el semestre académico.
+          </p>
+          <p style="color: var(--text-secondary); margin-bottom: 2rem;">
+            Según tus calificaciones actuales, se procesarán los siguientes ramos:
+          </p>
+          
+          <div style="display: flex; justify-content: center; gap: 2rem; margin-bottom: 2rem;">
+            <div style="background: rgba(34, 197, 94, 0.1); border: 1px solid #22c55e; padding: 1.5rem; border-radius: var(--radius-md); min-width: 120px;">
+              <h2 style="color: #22c55e; font-size: 2.5rem; margin: 0;">{{ semesterSummary.approved }}</h2>
+              <span style="color: #16a34a; font-weight: bold;">Aprobados</span>
+            </div>
+            <div style="background: rgba(239, 68, 68, 0.1); border: 1px solid #ef4444; padding: 1.5rem; border-radius: var(--radius-md); min-width: 120px;">
+              <h2 style="color: #ef4444; font-size: 2.5rem; margin: 0;">{{ semesterSummary.failed }}</h2>
+              <span style="color: #dc2626; font-weight: bold;">Reprobados</span>
+            </div>
+          </div>
+          
+          <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 2rem;">
+            * Los ramos se marcarán permanentemente en tu malla curricular. Podrás seguir viendo sus notas en el historial.
+          </p>
+          
+          <div class="modal-actions-row">
+            <button class="btn btn-secondary" @click="showFinishSemesterModal = false">Cancelar</button>
+            <button class="btn btn-primary" @click="confirmFinishSemester">Confirmar y Cerrar Semestre</button>
+          </div>
         </div>
       </div>
     </div>
@@ -798,6 +889,24 @@ const handleDeleteSubject = (id: string) => {
   font-family: var(--font-display);
   color: var(--text-primary);
 }
+
+.malla-select {
+  width: 100%;
+  padding: 0.8rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-color);
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: 1rem;
+  cursor: pointer;
+  transition: border-color var(--transition-fast);
+}
+
+.malla-select:focus {
+  border-color: var(--primary);
+  outline: none;
+}
+
 
 .btn-delete-grade {
   background: none;

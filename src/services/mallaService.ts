@@ -1,57 +1,45 @@
-import { getAuthHeaders } from './apiService';
-
-const isLocal = globalThis.window !== undefined && (globalThis.window.location.hostname === 'localhost' || globalThis.window.location.hostname === '127.0.0.1');
-const API_URL = isLocal ? 'http://localhost:3000/api/curriculum' : 'http://192.168.50.22:5002/api/curriculum';
+import { supabase } from './supabaseClient';
 
 export const mallaService = {
   async getCareers(studentRun?: string) {
-    const query = studentRun ? '?run=' + studentRun : '';
-    const response = await fetch(`${API_URL}/careers${query}`, {
-      headers: getAuthHeaders()
-    });
-    if (!response.ok) throw new Error('Error fetching careers');
-    return await response.json();
+    // Por ahora, como la malla insertada es específicamente de Civil Informática,
+    // retornamos esa carrera fija tal como solicitó el usuario.
+    return [
+      { id: 'ing_civil_info', name: 'Ingeniería Civil Informática', total_semesters: 10 }
+    ];
   },
+  
   async getCurriculum(careerId: string) {
-    const response = await fetch(`${API_URL}/${careerId}`, {
-      headers: getAuthHeaders()
-    });
-    if (!response.ok) throw new Error('Error fetching curriculum');
-    return await response.json();
+    if (careerId === 'ing_civil_info') {
+      const { data, error } = await supabase
+        .from('institutional_subjects')
+        .select('*')
+        .order('semester', { ascending: true })
+        .order('name', { ascending: true });
+        
+      if (error) {
+        console.error('Error fetching curriculum from Supabase:', error);
+        throw new Error(error.message);
+      }
+      return data || [];
+    }
+    return [];
   },
+  
   async createCareer(name: string, totalSemesters: number, studentRun?: string) {
-    const response = await fetch(`${API_URL}/careers`, {
-      method: 'POST',
-      headers: getAuthHeaders('application/json'),
-      body: JSON.stringify({ name, totalSemesters, run: studentRun })
-    });
-    if (!response.ok) throw new Error('Error creating career');
-    return await response.json();
+    console.warn('createCareer no está implementado en la migración Serverless todavía');
+    return null;
   },
   async createCourse(careerId: string, courseData: any) {
-    const response = await fetch(`${API_URL}/courses`, {
-      method: 'POST',
-      headers: getAuthHeaders('application/json'),
-      body: JSON.stringify({ careerId, ...courseData })
-    });
-    if (!response.ok) throw new Error('Error creating course');
-    return await response.json();
+    console.warn('createCourse no está implementado en la migración Serverless todavía');
+    return null;
   },
   async updateCourse(courseId: string, courseData: any) {
-    const response = await fetch(`${API_URL}/courses/${courseId}`, {
-      method: 'PUT',
-      headers: getAuthHeaders('application/json'),
-      body: JSON.stringify(courseData)
-    });
-    if (!response.ok) throw new Error('Error updating course');
-    return await response.json();
+    console.warn('updateCourse no está implementado en la migración Serverless todavía');
+    return null;
   },
   async deleteCourse(courseId: string) {
-    const response = await fetch(`${API_URL}/courses/${courseId}`, {
-      method: 'DELETE',
-      headers: getAuthHeaders()
-    });
-    if (!response.ok) throw new Error('Error deleting course');
-    return await response.json();
+    console.warn('deleteCourse no está implementado en la migración Serverless todavía');
+    return null;
   }
 };

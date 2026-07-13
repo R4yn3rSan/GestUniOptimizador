@@ -1,12 +1,10 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { 
   store, 
   getGPA, 
   getApprovedCredits, 
-  getTotalCredits, 
-  getCurriculumProgress, 
   getCurrentSemesterGPA,
   updateTask
 } from '../store/store';
@@ -20,6 +18,7 @@ import {
   AlertCircle,
   Calculator
 } from '@lucide/vue';
+import { supabase } from '../services/supabaseClient';
 
 const router = useRouter();
 
@@ -33,8 +32,22 @@ const currentDateStr = computed(() => {
 const gpa = computed(() => getGPA());
 const semesterGpa = computed(() => getCurrentSemesterGPA());
 const approvedCredits = computed(() => getApprovedCredits());
-const totalCredits = computed(() => getTotalCredits());
-const progress = computed(() => getCurriculumProgress());
+
+const totalMallaCredits = ref(0);
+const totalMallaSubjectsCount = ref(0);
+
+onMounted(async () => {
+  const { data, error } = await supabase.from('institutional_subjects').select('credits');
+  if (data) {
+    totalMallaSubjectsCount.value = data.length;
+    totalMallaCredits.value = data.reduce((acc, curr) => acc + curr.credits, 0);
+  }
+});
+
+const trueProgress = computed(() => {
+  if (totalMallaCredits.value === 0) return 0;
+  return Math.round((approvedCredits.value / totalMallaCredits.value) * 100);
+});
 
 // Upcoming events from calendar
 const upcomingEvents = computed(() => {
@@ -113,8 +126,9 @@ const navigateTo = (viewName: string) => {
           <div class="stat-bar-container">
             <div class="stat-bar" :style="{ width: `${(gpa / 7) * 100}%`, backgroundColor: gpa >= 4 ? 'var(--success)' : 'var(--danger)' }"></div>
           </div>
-          <p class="stat-subtext" :style="{ color: gpa >= 4 ? 'var(--success)' : 'var(--danger)' }">
-            {{ gpa >= 4 ? 'Estado: Aprobado' : 'Estado: Riesgo Académico' }}
+          <p class="stat-subtext" :style="{ color: gpa > 0 ? (gpa >= 4 ? 'var(--success)' : 'var(--danger)') : 'var(--text-muted)' }">
+            <span v-if="gpa === 0">Estado: Sin evaluar</span>
+            <span v-else>{{ gpa >= 4 ? 'Estado: Aprobado' : 'Estado: Riesgo Académico' }}</span>
           </p>
         </div>
       </div>
@@ -141,11 +155,11 @@ const navigateTo = (viewName: string) => {
         </div>
         <div class="stat-content">
           <p class="stat-label">Créditos Aprobados</p>
-          <h3 class="stat-value">{{ approvedCredits }} <span class="max-val">/ {{ totalCredits }}</span></h3>
+          <h3 class="stat-value">{{ approvedCredits }} <span class="max-val">/ {{ totalMallaCredits || '...' }}</span></h3>
           <div class="stat-bar-container">
-            <div class="stat-bar" :style="{ width: `${(approvedCredits / (totalCredits || 1)) * 100}%`, backgroundColor: 'var(--accent)' }"></div>
+            <div class="stat-bar" :style="{ width: `${(approvedCredits / (totalMallaCredits || 1)) * 100}%`, backgroundColor: 'var(--accent)' }"></div>
           </div>
-          <p class="stat-subtext">Equivale al {{ progress }}% de la carrera</p>
+          <p class="stat-subtext">Equivale al {{ trueProgress }}% de la carrera</p>
         </div>
       </div>
 
@@ -163,15 +177,15 @@ const navigateTo = (viewName: string) => {
               cx="40" 
               cy="40"
               :stroke-dasharray="2 * Math.PI * 32"
-              :stroke-dashoffset="2 * Math.PI * 32 * (1 - progress / 100)"
+              :stroke-dashoffset="2 * Math.PI * 32 * (1 - trueProgress / 100)"
             />
           </svg>
-          <div class="progress-text">{{ progress }}%</div>
+          <div class="progress-text">{{ trueProgress }}%</div>
         </div>
         <div class="stat-content">
           <p class="stat-label">Avance Curricular</p>
           <h3 class="stat-value-sm">Malla Académica</h3>
-          <p class="stat-subtext">Ramos aprobados: {{ store.subjects.filter(s => s.status === 'Approved').length }}</p>
+          <p class="stat-subtext">Ramos aprobados: {{ store.subjects.filter(s => s.status === 'Approved').length }} / {{ totalMallaSubjectsCount || '...' }}</p>
         </div>
       </div>
     </div>

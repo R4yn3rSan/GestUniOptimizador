@@ -241,6 +241,30 @@ const handleDeleteCourse = async (courseId: string) => {
   }
 };
 
+// Hover state
+const hoveredCourse = ref<any>(null);
+
+const handleMouseEnter = (course: any) => {
+    hoveredCourse.value = course;
+};
+
+const handleMouseLeave = (course: any) => {
+    if (hoveredCourse.value && hoveredCourse.value.id === course.id) {
+        hoveredCourse.value = null;
+    }
+};
+
+const isPrereqOfHovered = (course: any) => {
+    if (!hoveredCourse.value) return false;
+    return hoveredCourse.value.prerequisites && hoveredCourse.value.prerequisites.includes(course.code);
+};
+
+const isPostreqOfHovered = (course: any) => {
+    if (!hoveredCourse.value) return false;
+    // A course is a postrequisite if IT requires the hovered course
+    return course.prerequisites && course.prerequisites.includes(hoveredCourse.value.code);
+};
+
 onMounted(() => {
     loadCareers();
 });
@@ -277,26 +301,30 @@ onMounted(() => {
 
     <div v-if="loading" class="loading">Cargando malla...</div>
     
-    <div v-else class="malla-grid">
-        <div v-for="sem in semesters" :key="sem.number" class="semester-column glass-panel">
-            <div class="semester-header">
-              <h3 class="semester-title">Semestre {{ sem.number }}</h3>
-              <button v-if="isEditing" class="btn-add-course" @click="openAddCourseModal(sem.number)" title="Agregar ramo a este semestre">
-                <Plus :size="16" />
-              </button>
-            </div>
-            <div class="courses-stack">
+    <div v-else class="malla-table-container">
+        <div class="malla-table">
+            <div v-for="sem in semesters" :key="sem.number" class="semester-col">
+                <div class="semester-header-cell">
+                  {{ ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'][sem.number - 1] }} SEMESTRE
+                  <button v-if="isEditing" class="btn-add-course-sm" @click="openAddCourseModal(sem.number)" title="Agregar ramo">
+                    <Plus :size="14" />
+                  </button>
+                </div>
+                <div class="courses-stack">
                 <CourseCard 
                     v-for="course in sem.courses" 
                     :key="course.id" 
                     :course="course"
                     :status="getCourseStatus(course)"
                     :editable="isEditing"
+                    :isHovered="hoveredCourse?.id === course.id"
+                    :isPrereqHighlight="isPrereqOfHovered(course)"
+                    :isPostreqHighlight="isPostreqOfHovered(course)"
+                    @mouseenter="handleMouseEnter"
+                    @mouseleave="handleMouseLeave"
                     @edit="openEditCourseModal"
                     @delete="handleDeleteCourse"
                 />
-                <div v-if="sem.courses.length === 0 && !isEditing" class="empty-semester">
-                  Sin ramos
                 </div>
             </div>
         </div>
@@ -442,47 +470,60 @@ onMounted(() => {
   gap: 0.5rem;
 }
 
-.malla-grid { display: flex; gap: 1.5rem; overflow-x: auto; padding-bottom: 1.5rem; align-items: stretch; }
-.semester-column { min-width: 290px; display: flex; flex-direction: column; gap: 1.5rem; padding: 1.25rem; }
-
-.semester-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  border-bottom: 1px solid var(--border-color);
-  padding-bottom: 0.5rem;
-}
-.semester-title { font-family: var(--font-display); color: var(--text-secondary); margin: 0; font-size: 1.1rem; }
-
-.btn-add-course {
-  background: var(--primary-light);
-  border: 1px dashed var(--primary);
-  border-radius: 50%;
-  width: 26px;
-  height: 26px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--primary);
-  cursor: pointer;
-  transition: all var(--transition-fast);
-}
-.btn-add-course:hover {
-  background: var(--primary);
-  color: #fff;
-  transform: scale(1.08);
-}
-
-.courses-stack { display: flex; flex-direction: column; gap: 1rem; min-height: 200px; }
-.empty-semester {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 120px;
-  border: 1px dashed var(--border-color);
+/* Estilo tipo Excel / Foto */
+.malla-table-container {
+  overflow-x: auto;
+  background: var(--bg-surface);
   border-radius: var(--radius-md);
-  color: var(--text-muted);
-  font-size: 0.85rem;
+  padding: 1rem;
+  box-shadow: var(--shadow-sm);
+}
+
+.malla-table {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(140px, 1fr);
+  gap: 2px; /* Gaps pequeños como celdas de excel */
+}
+
+.semester-col {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.semester-header-cell {
+  background-color: #3b3f46;
+  color: #fff;
+  text-align: center;
+  padding: 0.6rem 0.25rem;
+  font-size: 0.75rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 40px;
+}
+
+.btn-add-course-sm {
+  background: transparent;
+  border: 1px solid rgba(255,255,255,0.3);
+  color: white;
+  border-radius: 50%;
+  width: 20px;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.courses-stack { 
+  display: flex; 
+  flex-direction: column; 
+  gap: 2px; 
 }
 
 .loading { text-align: center; color: var(--text-secondary); font-size: 1.2rem; margin-top: 2rem; }

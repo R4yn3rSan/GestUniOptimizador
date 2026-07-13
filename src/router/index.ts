@@ -12,6 +12,7 @@ const Horario = () => import('../views/Horario.vue');
 const Settings = () => import('../views/Settings.vue');
 const AdminLogin = () => import('../views/AdminLogin.vue');
 const AdminSearch = () => import('../views/AdminSearch.vue');
+const Optimizer = () => import('../views/Optimizer.vue');
 
 const routes = [
   {
@@ -70,6 +71,12 @@ const routes = [
     path: '/settings',
     name: 'Settings',
     component: Settings,
+    meta: { requiresAuth: true }
+  },
+  {
+    path: '/optimizador',
+    name: 'Optimizer',
+    component: Optimizer,
     meta: { requiresAuth: true }
   },
   // Catch-all redirect

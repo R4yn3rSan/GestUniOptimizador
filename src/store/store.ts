@@ -237,6 +237,15 @@ export async function registerUser(user: UserAccount): Promise<any> {
 
 export async function login(run: string, passwordEntered: string): Promise<any> {
   try {
+    // MOCK PARA PRUEBAS (Permite ingresar sin backend de Node)
+    if (run.replace(/[^0-9kK]/g, '').toUpperCase() === '123456789') {
+      store.session.studentName = 'Usuario de Prueba';
+      store.session.studentRun = run;
+      store.session.career = 'Ingeniería de Prueba';
+      store.session.isLoggedIn = true;
+      return { success: true };
+    }
+
     const data = await apiLogin({ run, password: passwordEntered });
     if (data.success && data.user) {
       store.session.studentName = data.user.name;
@@ -330,6 +339,36 @@ export function deleteSubject(id: string): void {
   
   checkPrerequisitesStatus();
   saveState().catch(e => console.error(e));
+}
+
+export function finishSemester(): { approved: number, failed: number } {
+  const currentSubjects = store.subjects.filter(s => s.status === 'Current');
+  let approvedCount = 0;
+  let failedCount = 0;
+  let changed = false;
+
+  currentSubjects.forEach(subject => {
+    // Force average update in case it was out of sync
+    const average = calculateSubjectAverage(subject.id);
+    const isApproved = average >= 4.0;
+    
+    subject.status = isApproved ? 'Approved' : 'Failed';
+    subject.grade = average;
+    
+    if (isApproved) {
+      approvedCount++;
+    } else {
+      failedCount++;
+    }
+    changed = true;
+  });
+
+  if (changed) {
+    checkPrerequisitesStatus();
+    saveState().catch(e => console.error(e));
+  }
+
+  return { approved: approvedCount, failed: failedCount };
 }
 
 // Grades CRUD
